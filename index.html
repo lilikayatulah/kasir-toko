@@ -257,12 +257,16 @@
   </div>
 <div style="padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:center;">
     
-  <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;">
+    <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
       <b style="font-size:12px;color:#1e293b;">Sinkronisasi Google Drive</b>
-      <span id="statusSyncCloud" style="font-size:11px;color:#64748b;">Belum diatur</span>
+      <span id="statusSyncCloud" style="font-size:11px;color:#64748b;">Aktif</span>
     </div>
-    <div style="font-size:11px;color:#16a34a;">&#10003; Otomatis tersimpan di Google Drive berdasarkan Nama Toko.</div>
+    <div style="display:flex;gap:6px;margin-bottom:4px;">
+      <input id="inHpSyncCloud" type="tel" placeholder="Masukkan Nomor HP (contoh: 08123456789)" style="flex:1;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+      <button type="button" onclick="simpanHpSyncCloud()" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;">Simpan & Tarik</button>
+    </div>
+    <div style="font-size:11px;color:#16a34a;">&#10003; Masukkan Nomor HP yang sama di Android & iPhone agar otomatis sinkron.</div>
   </div>
 <span style="font-size:12px;color:#475569;">Kunci AI Gemini (Opsional)</span>
     <button type="button" onclick="aturKeyGemini()" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;">Atur API Key (••••)</button>
@@ -1363,9 +1367,24 @@ let lastDriveHash = "";
 var DRIVE_EP = atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J6Xzd0RlhYMjNuY3g3VXByS2dsWkZlWmxiTXpfSWhIVHFYWVhvcEtob0J0em53TzN0aDVBXzZuOTdnUGYxdXpfWEsvZXhlYw==");
 
 function getNamaTokoSync() {
-  let nm = (typeof toko !== "undefined" && toko.nama) ? toko.nama : (typeof akunAktif !== "undefined" ? akunAktif : "utama");
-  return String(nm).trim().toLowerCase().replace(/[^a-z0-9]/g, "_") || "utama";
+  let hp = (localStorage.getItem("kasir_hp_sync") || "").trim().replace(/[^0-9a-zA-Z]/g, "");
+  if (hp) return "hp_" + hp;
+  let ak = (typeof akunAktif !== "undefined" ? akunAktif : "utama");
+  return String(ak).trim().toLowerCase().replace(/[^a-z0-9]/g, "_") || "utama";
 }
+function simpanHpSyncCloud() {
+  let el = document.getElementById("inHpSyncCloud");
+  if (!el) return;
+  let val = el.value.trim().replace(/[^0-9a-zA-Z]/g, "");
+  localStorage.setItem("kasir_hp_sync", val);
+  lastDriveHash = "";
+  tarikDariDrive(true);
+  alert(val ? "Nomor HP sinkronisasi (" + val + ") disimpan! Menyinkronkan data..." : "Nomor HP dikosongkan, kembali memakai Nama Akun.");
+}
+setTimeout(() => {
+  let el = document.getElementById("inHpSyncCloud");
+  if (el) el.value = localStorage.getItem("kasir_hp_sync") || "";
+}, 800);
 
 function kumpulkanDataDrive() {
   return {
