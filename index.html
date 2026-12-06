@@ -1434,19 +1434,27 @@ function tarikDariDrive(paksa) {
       let lok = kumpulkanDataDrive();
       let lokCore = JSON.stringify({ p: lok.produk, r: lok.riwayat, b: lok.belanja, t: lok.toko });
       if (cloudCore !== lokCore && (paksa || cloudCore !== lastDriveHash)) {
-        localStorage.setItem(keyAkun("kasir_produk"), JSON.stringify(data.produk));
-        if (data.riwayat) localStorage.setItem(keyAkun("kasir_riwayat"), JSON.stringify(data.riwayat));
-        if (data.belanja) localStorage.setItem(keyAkun("kasir_belanja"), JSON.stringify(data.belanja));
-        if (data.toko) localStorage.setItem(keyAkun("kasir_toko"), JSON.stringify(data.toko));
+        produk = data.produk;
+        if (data.riwayat) riwayat = data.riwayat;
+        if (data.belanja) belanja = data.belanja;
+        if (data.toko) toko = data.toko;
+        if (typeof simpanSemua === "function") simpanSemua();
         lastDriveHash = cloudCore;
-        location.reload();
+        if (paksa && typeof showToast === "function") showToast("Berhasil sinkron " + produk.length + " produk!");
+        setTimeout(() => location.reload(), 400);
       } else {
         lastDriveHash = lokCore;
+        if (paksa && typeof showToast === "function") showToast("Data sudah paling baru!");
       }
       let el = document.getElementById("statusSyncCloud");
       if (el) el.innerText = "Drive Aktif (" + new Date().toTimeString().slice(0,5) + ")";
     } else {
-      kirimKeDrive();
+      if (produk.length > 0 || riwayat.length > 0) {
+        kirimKeDrive();
+        if (paksa && typeof showToast === "function") showToast("Data HP ini dikirim ke Drive!");
+      } else if (paksa && typeof showToast === "function") {
+        showToast("Belum ada data di Drive untuk Nomor HP ini.");
+      }
     }
   };
   let sc = document.createElement("script");
