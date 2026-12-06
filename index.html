@@ -1403,22 +1403,15 @@ function kirimKeDrive() {
   let coreStr = JSON.stringify({ p: payload.produk, r: payload.riwayat, b: payload.belanja, t: payload.toko });
   if (coreStr === lastDriveHash) return;
   if (payload.produk.length === 0 && payload.riwayat.length === 0) return;
-  let cb = "cbSave_" + Date.now();
-  window[cb] = function(res) {
-    delete window[cb];
-    let elSc = document.getElementById(cb);
-    if (elSc) elSc.remove();
-    if (res && res.ok) {
-      lastDriveHash = coreStr;
-      let el = document.getElementById("statusSyncCloud");
-      if (el) el.innerText = "Tersimpan di Drive (" + new Date().toTimeString().slice(0,5) + ")";
-    }
-  };
-  let sc = document.createElement("script");
-  sc.id = cb;
-  sc.src = DRIVE_EP + "?action=save&akun=" + encodeURIComponent(payload.akun) + "&payload=" + encodeURIComponent(JSON.stringify(payload)) + "&callback=" + cb;
-  sc.onerror = function() { delete window[cb]; sc.remove(); };
-  document.body.appendChild(sc);
+  fetch(DRIVE_EP, {
+    method: "POST",
+    mode: "no-cors",
+    body: JSON.stringify(payload)
+  }).then(() => {
+    lastDriveHash = coreStr;
+    let el = document.getElementById("statusSyncCloud");
+    if (el) el.innerText = "Tersimpan (" + new Date().toTimeString().slice(0,5) + ")";
+  }).catch(() => {});
 }
 
 function tarikDariDrive(paksa) {
