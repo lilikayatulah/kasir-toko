@@ -1382,11 +1382,38 @@ async function kirimKeDrive() {
   let h = JSON.stringify(payload.storage);
   if (h === lastDriveHash) return;
   try {
-    await fetch(DRIVE_EP, { method: "POST", body: JSON.stringify(payload) });
+    await fetch(DRIVE_EP, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) });
     lastDriveHash = h;
     let el = document.getElementById("statusSyncCloud");
     if (el) el.innerText = "Tersimpan (" + new Date().toTimeString().slice(0,5) + ")";
   } catch (e) {}
+}
+function tarikDariDrive(paksa) {
+  if (!DRIVE_EP || !navigator.onLine) return;
+  let cb = "cbDrive_" + Date.now();
+  window[cb] = function(data) {
+    delete window[cb];
+    let oldSc = document.getElementById(cb);
+    if (oldSc) oldSc.remove();
+    if (data && data.storage) {
+      let h = JSON.stringify(data.storage);
+      let lok = JSON.stringify(kumpulkanDataDrive().storage);
+      if (h !== lok && (paksa || h !== lastDriveHash)) {
+        Object.keys(data.storage).forEach(k => localStorage.setItem(k, data.storage[k]));
+        lastDriveHash = h;
+        location.reload();
+      } else {
+        lastDriveHash = lok;
+        let el = document.getElementById("statusSyncCloud");
+        if (el) el.innerText = "Drive Aktif (" + new Date().toTimeString().slice(0,5) + ")";
+      }
+    } else if (paksa) { kirimKeDrive(); }
+  };
+  let sc = document.createElement("script");
+  sc.id = cb;
+  sc.src = DRIVE_EP + "?akun=" + getNamaTokoSync() + "&callback=" + cb;
+  sc.onerror = function() { delete window[cb]; sc.remove(); };
+  document.body.appendChild(sc);
 }
 async function tarikDariDrive(paksa) {
   if (!DRIVE_EP || !navigator.onLine) return;
