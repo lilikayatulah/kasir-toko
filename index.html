@@ -77,6 +77,32 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kasir Toko">
+
+<style id="styleNavModern">
+  nav, .bottom-nav, .nav-bottom {
+    background: #ffffff !important;
+    border-top: 1px solid #e2e8f0 !important;
+    box-shadow: 0 -4px 12px rgba(0,0,0,0.05) !important;
+    padding: 6px 10px !important;
+  }
+  nav button, .bottom-nav button, .nav-bottom button, .nav-btn, .tab-btn {
+    border-radius: 14px !important;
+    padding: 6px 14px !important;
+    transition: all 0.2s ease !important;
+    color: #64748b !important;
+    font-weight: 600 !important;
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 3px !important;
+  }
+  nav button.active, .bottom-nav button.active, .nav-bottom button.active, .nav-btn.active, .tab-btn.active {
+    background: #dcfce7 !important;
+    color: #15803d !important;
+    font-weight: 700 !important;
+    transform: translateY(-1px);
+  }
+</style>
 <script src="jspdf.umd.min.js"></script>
 </head>
 <body>
@@ -164,9 +190,9 @@
     <div class="cart-total"><span id="cartTotal">Rp 0</span><span>^</span></div>
   </div>
   <div class="bottom-nav">
-    <button class="nav-item active" id="navKasir" onclick="gantiTab('Kasir')"><span class="nav-icon">[K]</span><span>Kasir</span></button>
-    <button class="nav-item" id="navProduk" onclick="gantiTab('Produk')"><span class="nav-icon">[P]</span><span>Produk</span></button>
-    <button class="nav-item" id="navLaporan" onclick="gantiTab('Laporan')"><span class="nav-icon">[L]</span><span>Laporan</span></button>
+    <button class="nav-item active" id="navKasir" onclick="gantiTab('Kasir')"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></span><span>Kasir</span></button>
+    <button class="nav-item" id="navProduk" onclick="gantiTab('Produk')"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span><span>Produk</span></button>
+    <button class="nav-item" id="navLaporan" onclick="gantiTab('Laporan')"><span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span>Laporan</span></button>
   </div>
   <div class="modal" id="modalKeranjang"><div class="modal-sheet">
     <div class="modal-head"><h3>Keranjang Belanja</h3><button class="close-btn" onclick="tutupModal('modalKeranjang')">X</button></div>
