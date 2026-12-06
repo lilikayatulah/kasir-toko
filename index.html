@@ -1360,7 +1360,7 @@ terapkanModeTema(); if(typeof gambarGrafik7Hari==="function") gambarGrafik7Hari(
 
 <script>
 let lastDriveHash = "";
-var DRIVE_EP = atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J6Xzd0RlhYMjNuY3g3VXByS2dsWkZlWmxiTXpfSWhIVHFYWVhvcEtob0J0em53TzN0aDVBXzZuOTdnUGYxdXpfWEsvZXhlYw==");
+var DRIVE_EP = atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J4WEhQMzh1U3ItYlJDWU9UbzlrR0huSTMwb2IzM25xTnFmWHF2d0dUbWxMbUN1SVNjUUp0ZHJadWQwSXhwdzBGZVQvZXhlYw==");
 
 function getNamaTokoSync() {
   let el = document.getElementById("headerNamaToko") || document.querySelector("header b, header h1, header div");
@@ -1382,18 +1382,34 @@ function kumpulkanDataDrive() {
 function kirimKeDrive() {
   if (!navigator.onLine) return;
   let payload = kumpulkanDataDrive();
+  let str = JSON.stringify(payload);
   let h = JSON.stringify(payload.storage);
   if (h === lastDriveHash) return;
   try {
-    let xhr = new XMLHttpRequest();
-    xhr.open("POST", DRIVE_EP, true);
-    xhr.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
-    xhr.onload = function() {
-      lastDriveHash = h;
-      let el = document.getElementById("statusSyncCloud");
-      if (el) el.innerText = "Tersimpan (" + new Date().toTimeString().slice(0,5) + ")";
-    };
-    xhr.send(JSON.stringify(payload));
+    let ifr = document.getElementById("ifrSyncDrive");
+    if (!ifr) {
+      ifr = document.createElement("iframe");
+      ifr.id = "ifrSyncDrive";
+      ifr.name = "ifrSyncDrive";
+      ifr.style.display = "none";
+      document.body.appendChild(ifr);
+    }
+    let frm = document.createElement("form");
+    frm.method = "POST";
+    frm.action = DRIVE_EP;
+    frm.target = "ifrSyncDrive";
+    frm.style.display = "none";
+    let inp = document.createElement("input");
+    inp.type = "hidden";
+    inp.name = "payload";
+    inp.value = str;
+    frm.appendChild(inp);
+    document.body.appendChild(frm);
+    frm.submit();
+    setTimeout(() => frm.remove(), 2000);
+    lastDriveHash = h;
+    let el = document.getElementById("statusSyncCloud");
+    if (el) el.innerText = "Tersimpan (" + new Date().toTimeString().slice(0,5) + ")";
   } catch (e) {}
 }
 
