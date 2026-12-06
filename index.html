@@ -127,6 +127,14 @@
         <button class="btn btn-orange" onclick="cetakPDFLaporan(false)">Simpan Laporan PDF</button>
         <button class="btn btn-wa" onclick="cetakPDFLaporan(true)">Kirim WA</button>
       </div>
+<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-top:14px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+    <b style="font-size:13px;color:#1e293b;">Grafik 7 Hari Terakhir</b>
+    <span style="font-size:11px;color:#64748b;"><span style="color:#16a34a;">&#9632;</span> Omzet &nbsp;<span style="color:#f59e0b;">&#9632;</span> Belanja</span>
+  </div>
+  <canvas id="canvasGrafik" style="width:100%;height:170px;display:block;"></canvas>
+</div>
+
     </div>
     <div class="card-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 style="margin:0;">Riwayat Nota Penjualan</h3><button class="btn-sm btn-red" onclick="hapusSemuaNota()">Hapus Semua</button></div><div id="listRiwayat" style="font-size:13px; color:var(--muted);">Belum ada penjualan.</div></div>
     <div class="card-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 style="margin:0;">Riwayat Belanja / Pengeluaran</h3><button class="btn-sm btn-red" onclick="hapusSemuaBelanja()">Hapus Semua</button></div><div id="listBelanja" style="font-size:13px; color:var(--muted);">Belum ada catatan belanja.</div></div>
@@ -717,6 +725,53 @@
     ctx.textAlign = "left";
   });
 }
+function gambarGrafik7Hari() {
+  let c = document.getElementById("canvasGrafik");
+  if (!c) return;
+  let dpr = window.devicePixelRatio || 1;
+  let w = c.clientWidth || 300, h = 170;
+  c.width = w * dpr; c.height = h * dpr;
+  let ctx = c.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+  let days = [], now = new Date();
+  for (let i = 6; i >= 0; i--) {
+    let d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    days.push({ d: d, lbl: d.getDate() + "/" + (d.getMonth() + 1), omz: 0, blj: 0 });
+  }
+  riwayat.forEach(r => {
+    if (r.status === "BELUM") return;
+    let dt = parseTglItem(r);
+    if (!dt) return;
+    days.forEach(x => { if (dt.toDateString() === x.d.toDateString()) x.omz += r.total; });
+  });
+  belanja.forEach(b => {
+    let dt = parseTglItem(b);
+    if (!dt) return;
+    days.forEach(x => { if (dt.toDateString() === x.d.toDateString()) x.blj += b.nominal; });
+  });
+  let maxVal = Math.max(10000, ...days.map(x => Math.max(x.omz, x.blj)));
+  let padL = 40, padB = 22, padT = 14, gw = w - padL - 10, gh = h - padB - padT;
+  ctx.strokeStyle = "#e2e8f0"; ctx.fillStyle = "#64748b"; ctx.font = "10px sans-serif";
+  for (let g = 0; g <= 2; g++) {
+    let y = padT + gh - (gh * g / 2);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - 10, y); ctx.stroke();
+    let v = Math.round((maxVal * g / 2) / 1000);
+    ctx.fillText(v + "rb", 2, y + 3);
+  }
+  let step = gw / 7, bw = Math.min(13, step * 0.32);
+  days.forEach((x, idx) => {
+    let cx = padL + step * idx + step / 2;
+    let hOmz = (x.omz / maxVal) * gh, hBlj = (x.blj / maxVal) * gh;
+    ctx.fillStyle = "#16a34a";
+    ctx.fillRect(cx - bw - 1, padT + gh - hOmz, bw, hOmz);
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(cx + 1, padT + gh - hBlj, bw, hBlj);
+    ctx.fillStyle = "#475569"; ctx.textAlign = "center";
+    ctx.fillText(x.lbl, cx, h - 6);
+    ctx.textAlign = "left";
+  });
+}
 function renderLaporan() {
     let omz = 0, cntLunas = 0, hutang = 0, cntHutang = 0;
     let listRiw = [];
@@ -744,6 +799,7 @@ function renderLaporan() {
     elLaba.style.color = laba >= 0 ? "#14532d" : "#dc2626";
 
     gambarGrafik7Hari();
+  gambarGrafik7Hari();
   let el = document.getElementById("listRiwayat");
     if (listRiw.length === 0) {
       el.innerHTML = "Tidak ada penjualan pada periode ini.";
