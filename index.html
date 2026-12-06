@@ -72,12 +72,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kasir Toko">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cloudflare.com"></script>
 </head>
 <body>
   <div class="header">
     <div style="display:flex;align-items:center;gap:8px;"><img id="hdrLogo" src="" style="display:none;width:30px;height:30px;border-radius:8px;object-fit:cover;background:#fff;"><div><h1 id="headerTitle" style="font-size:18px;line-height:1.1;">TOKO SAYA</h1><small id="headerSub" style="font-size:11px;color:#bbf7d0;font-weight:600;">Menu Kasir</small></div></div>
-    <div class="header-btns"><button class="pill-top" onclick="bukaModal('modalToko')">Toko</button><span class="pill-status">Offline</span></div>
+    <div class="header-btns"><button class="pill-top" onclick="bukaModal('modalAkun')">Akun</button><button class="pill-top" onclick="bukaModal('modalToko')">Toko</button><span class="pill-status">Offline</span></div>
   </div>
   <div id="pageKasir" class="page active container">
     <input type="text" id="cariBarang" class="search-box" placeholder="Cari nama barang atau kategori..." oninput="renderKasir()">
@@ -163,15 +163,25 @@
     <button class="btn" onclick="simpanToko()">Simpan Pengaturan Toko</button>
   </div></div>
 <script>
-  let produk = JSON.parse(localStorage.getItem("kasir_produk")) || [
-    { nama: "Kopi Susu Gula Aren", kategori: "Minuman", harga: 18000, stok: 24 },
-    { nama: "Es Teh Manis", kategori: "Minuman", harga: 6000, stok: 40 },
-    { nama: "Nasi Goreng Spesial", kategori: "Makanan", harga: 22000, stok: 15 },
-    { nama: "Roti Bakar Cokelat", kategori: "Snack", harga: 15000, stok: 20 }
-  ];
-  let toko = JSON.parse(localStorage.getItem("kasir_toko")) || { nama: "TOKO SAYA", alamat: "", telp: "", info: "", logo: "" };
-  let riwayat = JSON.parse(localStorage.getItem("kasir_riwayat")) || [];
-  let belanja = JSON.parse(localStorage.getItem("kasir_belanja")) || [];
+  let daftarAkun = JSON.parse(localStorage.getItem("kasir_daftar_akun")) || [{ user: "Utama", pin: "" }];
+  let akunAktif = localStorage.getItem("kasir_akun_aktif") || "Utama";
+
+  function keyAkun(base) {
+    return (akunAktif === "Utama") ? base : (base + "_" + akunAktif);
+  }
+
+  let produk = [], toko = {}, riwayat = [], belanja = [];
+
+  function muatDataAkun() {
+    produk = JSON.parse(localStorage.getItem(keyAkun("kasir_produk"))) || (akunAktif === "Utama" ? [
+      { nama: "Kopi Susu Gula Aren", kategori: "Minuman", harga: 18000, stok: 24 },
+      { nama: "Es Teh Manis", kategori: "Minuman", harga: 6000, stok: 40 }
+    ] : []);
+    toko = JSON.parse(localStorage.getItem(keyAkun("kasir_toko"))) || { nama: akunAktif.toUpperCase(), alamat: "", telp: "", info: "", logo: "" };
+    riwayat = JSON.parse(localStorage.getItem(keyAkun("kasir_riwayat"))) || [];
+    belanja = JSON.parse(localStorage.getItem(keyAkun("kasir_belanja"))) || [];
+  }
+  muatDataAkun();
   let keranjang = [];
   let kategoriAktif = "Semua";
   let notaAktifObj = null;
@@ -187,11 +197,67 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = "none"; }, 1200);
   }
   function simpanSemua() {
-    localStorage.setItem("kasir_produk", JSON.stringify(produk));
-    localStorage.setItem("kasir_toko", JSON.stringify(toko));
-    localStorage.setItem("kasir_riwayat", JSON.stringify(riwayat));
-    localStorage.setItem("kasir_belanja", JSON.stringify(belanja));
+    localStorage.setItem(keyAkun("kasir_produk"), JSON.stringify(produk));
+    localStorage.setItem(keyAkun("kasir_toko"), JSON.stringify(toko));
+    localStorage.setItem(keyAkun("kasir_riwayat"), JSON.stringify(riwayat));
+    localStorage.setItem(keyAkun("kasir_belanja"), JSON.stringify(belanja));
   }
+  
+  function renderDaftarAkun() {
+    document.getElementById("lblAkunAktif").innerText = akunAktif;
+    let wrap = document.getElementById("listAkunWrap");
+    wrap.innerHTML = "";
+    daftarAkun.forEach((a, i) => {
+      let aktif = (a.user === akunAktif);
+      let badge = aktif ? '<span style="background:#dcfce7;color:#14532d;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;">AKTIF</span>' : '';
+      let lock = a.pin ? ' [PIN]' : '';
+      let btnPilih = aktif ? '' : '<button class="btn-sm" style="background:#14532d;" onclick="pindahAkun(\'' + a.user + '\')">Masuk</button>';
+      let btnHapus = (a.user === "Utama" || aktif) ? '' : ' <button class="btn-sm btn-red" onclick="hapusAkun(' + i + ')">Hapus</button>';
+      wrap.innerHTML += '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f3f4f6;"><div><b>' + a.user + '</b>' + lock + ' ' + badge + '</div><div>' + btnPilih + btnHapus + '</div></div>';
+    });
+  }
+
+  function buatAkunBaru() {
+    let u = document.getElementById("inAkunUser").value.trim().replace(/[^a-zA-Z0-9_ -]/g, "");
+    let p = document.getElementById("inAkunPin").value.trim();
+    if (!u) return alert("Masukkan nama akun / toko!");
+    if (daftarAkun.find(a => a.user.toLowerCase() === u.toLowerCase())) return alert("Nama akun sudah ada!");
+    daftarAkun.push({ user: u, pin: p });
+    localStorage.setItem("kasir_daftar_akun", JSON.stringify(daftarAkun));
+    akunAktif = u;
+    localStorage.setItem("kasir_akun_aktif", akunAktif);
+    document.getElementById("inAkunUser").value = "";
+    document.getElementById("inAkunPin").value = "";
+    keranjang = [];
+    muatDataAkun(); simpanSemua(); terapkanLogo(); updateCartBar(); gantiTab("Kasir");
+    tutupModal("modalAkun");
+    showToast("Masuk ke akun: " + u);
+  }
+
+  function pindahAkun(targetUser) {
+    let acc = daftarAkun.find(a => a.user === targetUser);
+    if (!acc) return;
+    if (acc.pin) {
+      let cek = prompt("Masukkan PIN untuk akun " + targetUser + ":");
+      if (cek !== acc.pin) return alert("PIN salah!");
+    }
+    akunAktif = targetUser;
+    localStorage.setItem("kasir_akun_aktif", akunAktif);
+    keranjang = [];
+    muatDataAkun(); terapkanLogo(); updateCartBar(); gantiTab("Kasir");
+    tutupModal("modalAkun");
+    showToast("Pindah ke akun: " + targetUser);
+  }
+
+  function hapusAkun(i) {
+    let u = daftarAkun[i].user;
+    if (!confirm("Hapus akun " + u + " beserta semua data tokonya?")) return;
+    ["kasir_produk_", "kasir_toko_", "kasir_riwayat_", "kasir_belanja_"].forEach(k => localStorage.removeItem(k + u));
+    daftarAkun.splice(i, 1);
+    localStorage.setItem("kasir_daftar_akun", JSON.stringify(daftarAkun));
+    renderDaftarAkun();
+  }
+
   function gantiTab(tab) {
     document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
     document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
@@ -215,6 +281,7 @@
       if (toko.logo) { p.src = toko.logo; p.style.display = "block"; } else { p.style.display = "none"; }
     }
     if (id === "modalKeranjang") renderKeranjang();
+    if (id === "modalAkun") renderDaftarAkun();
     document.getElementById(id).classList.add("open");
   }
   function tutupModal(id) { document.getElementById(id).classList.remove("open"); }
@@ -749,5 +816,16 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
+  <div class="modal" id="modalAkun"><div class="modal-sheet">
+    <div class="modal-head"><h3>Pilih / Buat Akun Toko</h3><button class="close-btn" onclick="tutupModal('modalAkun')">X</button></div>
+    <div style="font-size:12px;color:#4b5563;margin-bottom:8px;">Akun aktif: <b id="lblAkunAktif" style="color:#14532d;">Default</b></div>
+    <div id="listAkunWrap" style="margin-bottom:12px;"></div>
+    <div style="border-top:1px solid #eee;padding-top:10px;">
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px;">+ Buat Akun / Cabang Toko Baru</div>
+      <input type="text" id="inAkunUser" class="inp" placeholder="Username / Nama Cabang (cth: Cabang2)">
+      <input type="password" id="inAkunPin" class="inp" placeholder="PIN / Password (4-6 angka)">
+      <button class="btn" onclick="buatAkunBaru()">Buat & Masuk ke Akun Baru</button>
+    </div>
+  </div></div>
 </body>
 </html>
