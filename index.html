@@ -206,7 +206,24 @@
       <option value="1.25">Sangat Besar</option>
     </select>
   </div>
-  <div style="padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:center;">
+  
+  <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;">
+    <b style="font-size:12px;color:#1e293b;display:block;margin-bottom:6px;">Tema Warna Aplikasi</b>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+      <button type="button" onclick="pilihTemaPreset('#14532d','#16a34a')" style="background:#14532d;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-size:11px;cursor:pointer;">Hijau (Default)</button>
+      <button type="button" onclick="pilihTemaPreset('#1e3a8a','#2563eb')" style="background:#1e3a8a;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-size:11px;cursor:pointer;">Biru Laut</button>
+      <button type="button" onclick="pilihTemaPreset('#7f1d1d','#dc2626')" style="background:#7f1d1d;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-size:11px;cursor:pointer;">Merah Marun</button>
+      <button type="button" onclick="pilihTemaPreset('#1e293b','#0f172a')" style="background:#1e293b;color:#fff;border:none;border-radius:6px;padding:5px 9px;font-size:11px;cursor:pointer;">Hitam Elegan</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
+      <span style="font-size:11px;color:#475569;">Buat Tema Sendiri:</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <label style="font-size:10px;color:#64748b;">Header <input type="color" id="pickWarnaUtama" value="#14532d" onchange="simpanTemaKustom()" style="width:24px;height:22px;border:none;padding:0;cursor:pointer;vertical-align:middle;"></label>
+        <label style="font-size:10px;color:#64748b;">Tombol <input type="color" id="pickWarnaAksen" value="#16a34a" onchange="simpanTemaKustom()" style="width:24px;height:22px;border:none;padding:0;cursor:pointer;vertical-align:middle;"></label>
+      </div>
+    </div>
+  </div>
+<div style="padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:center;">
     <span style="font-size:12px;color:#475569;">Kunci AI Gemini (Opsional)</span>
     <button type="button" onclick="aturKeyGemini()" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;">Atur API Key (••••)</button>
   </div>
@@ -1222,6 +1239,36 @@ function ubahTampilanFont() {
 }
 document.addEventListener("DOMContentLoaded", terapkanTampilanFont);
 terapkanTampilanFont();
+</script>
+
+<style id="styleCustomTema"></style>
+<script>
+function terapkanTema() {
+  let u = localStorage.getItem("app_tema_utama") || "#14532d";
+  let a = localStorage.getItem("app_tema_aksen") || "#16a34a";
+  let st = document.getElementById("styleCustomTema");
+  if (st) {
+    st.innerHTML = `
+      header, .header, [style*="#14532d"], [style*="#166534"] { background-color: ${u} !important; }
+      .active, [style*="#16a34a"], [style*="#15803d"] { background-color: ${a} !important; border-color: ${a} !important; }
+      meta[name="theme-color"] { content: ${u}; }
+    `;
+  }
+  let pU = document.getElementById("pickWarnaUtama"), pA = document.getElementById("pickWarnaAksen");
+  if (pU) pU.value = u;
+  if (pA) pA.value = a;
+}
+function pilihTemaPreset(u, a) {
+  localStorage.setItem("app_tema_utama", u);
+  localStorage.setItem("app_tema_aksen", a);
+  terapkanTema();
+}
+function simpanTemaKustom() {
+  let u = document.getElementById("pickWarnaUtama").value;
+  let a = document.getElementById("pickWarnaAksen").value;
+  pilihTemaPreset(u, a);
+}
+terapkanTema();
 </script>
 </body>
 </html>
