@@ -1299,36 +1299,39 @@ function terapkanModeTema() {
   let isDark = (m === "dark") || (m === "auto" && mqDark.matches);
   let st = document.getElementById("styleDarkMode");
   if (st) {
-        st.innerHTML = isDark ? `
-      html, body { background-color: #0b1120 !important; color: #f8fafc !important; }
-      div, section, nav, form, .card, .box, .modal-content {
-        border-color: #334155 !important;
+            st.innerHTML = isDark ? `
+      :root {
+        --bg: #0b1120 !important;
+        --card: #1e293b !important;
+        --text: #f8fafc !important;
+        --muted: #cbd5e1 !important;
       }
-      .card, .box, .modal-content, nav, [style*="background:#fff"], [style*="background: #fff"], [style*="background:#ffffff"], [style*="background: #ffffff"], [style*="linear-gradient"] {
+      html, body { background-color: #0b1120 !important; color: #f8fafc !important; }
+      .prod-card, .card, .box, .modal-box, .modal-content, .cart-bar, .bottom-nav, nav,
+      [style*="background:#fff"], [style*="background: #fff"], [style*="background:#ffffff"], [style*="background: #ffffff"], [style*="linear-gradient"] {
         background: #1e293b !important;
         background-color: #1e293b !important;
         color: #f8fafc !important;
+        border-color: #334155 !important;
       }
-      [style*="background:#f8fafc"], [style*="background: #f8fafc"], [style*="background:#f1f5f9"], [style*="background: #f1f5f9"] {
+      [style*="background:#f8fafc"], [style*="background:#f1f5f9"], .cat-btn:not(.active), .filter-btn:not(.active) {
         background-color: #0f172a !important;
-        color: #f1f5f9 !important;
+        color: #e2e8f0 !important;
+        border-color: #334155 !important;
       }
-      p, span, b, strong, label, h1, h2, h3, h4, td, th, div {
-        color: #f1f5f9;
+      input, select, textarea, .search-box {
+        background-color: #0f172a !important;
+        color: #ffffff !important;
+        border-color: #475569 !important;
       }
-      [style*="color:#1e293b"], [style*="color: #1e293b"], [style*="color:#0f172a"], [style*="color:#475569"], [style*="color:#64748b"], [style*="color: #64748b"] {
-        color: #cbd5e1 !important;
+      .bottom-nav button:not(.active), nav button:not(.active) {
+        background-color: transparent !important;
+        color: #94a3b8 !important;
       }
-      [style*="color:#14532d"], [style*="color:#15803d"], [style*="color:#16a34a"], [style*="color:#0f766e"] {
+      .bottom-nav button.active, nav button.active {
+        background-color: #14532d !important;
         color: #4ade80 !important;
       }
-      [style*="color:#dc2626"] { color: #f87171 !important; }
-      [style*="color:#b45309"] { color: #fbbf24 !important; }
-      input, select, textarea {
-        background-color: #0f172a !important; color: #ffffff !important; border: 1px solid #475569 !important;
-      }
-      nav button:not(.active) { background-color: transparent !important; color: #94a3b8 !important; }
-      nav button.active { background-color: #14532d !important; color: #4ade80 !important; }
     ` : "";
   }
   ["auto", "light", "dark"].forEach(k => {
