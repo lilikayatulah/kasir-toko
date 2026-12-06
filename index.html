@@ -1364,8 +1364,7 @@ const DRIVE_EP = (typeof DRIVE_EP !== "undefined") ? DRIVE_EP : atob("aHR0cHM6Ly
 
 function getNamaTokoSync() {
   let el = document.getElementById("headerNamaToko") || document.querySelector("header b, header h1, header div");
-  let raw = localStorage.getItem("kasir_akun_aktif") || (el ? el.innerText.split("
-")[0] : "utama");
+  let raw = localStorage.getItem("kasir_akun_aktif") || (el ? el.innerText.split(String.fromCharCode(10))[0] : "utama");
   return raw.toLowerCase().replace(/[^a-z0-9]/g, "_") || "utama";
 }
 
