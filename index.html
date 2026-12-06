@@ -1363,9 +1363,8 @@ let lastDriveHash = "";
 var DRIVE_EP = atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J6Xzd0RlhYMjNuY3g3VXByS2dsWkZlWmxiTXpfSWhIVHFYWVhvcEtob0J0em53TzN0aDVBXzZuOTdnUGYxdXpfWEsvZXhlYw==");
 
 function getNamaTokoSync() {
-  let el = document.getElementById("headerNamaToko") || document.querySelector("header b, header h1, header div");
-  let raw = (el ? el.innerText.split(String.fromCharCode(10))[0] : "") || localStorage.getItem("kasir_akun_aktif") || "utama";
-  return raw.trim().toLowerCase().replace(/[^a-z0-9]/g, "_") || "utama";
+  let nm = (typeof toko !== "undefined" && toko.nama) ? toko.nama : (typeof akunAktif !== "undefined" ? akunAktif : "utama");
+  return String(nm).trim().toLowerCase().replace(/[^a-z0-9]/g, "_") || "utama";
 }
 
 function kumpulkanDataDrive() {
@@ -1375,14 +1374,14 @@ function kumpulkanDataDrive() {
     produk: typeof produk !== "undefined" ? produk : [],
     riwayat: typeof riwayat !== "undefined" ? riwayat : [],
     belanja: typeof belanja !== "undefined" ? belanja : [],
-    profil: typeof profilToko !== "undefined" ? profilToko : null
+    toko: typeof toko !== "undefined" ? toko : null
   };
 }
 
 function kirimKeDrive() {
-  if (!navigator.onLine) return;
+  if (!navigator.onLine || typeof produk === "undefined") return;
   let payload = kumpulkanDataDrive();
-  let coreStr = JSON.stringify({ p: payload.produk, r: payload.riwayat, b: payload.belanja, pr: payload.profil });
+  let coreStr = JSON.stringify({ p: payload.produk, r: payload.riwayat, b: payload.belanja, t: payload.toko });
   if (coreStr === lastDriveHash) return;
   if (payload.produk.length === 0 && payload.riwayat.length === 0) return;
   try {
@@ -1405,27 +1404,23 @@ function kirimKeDrive() {
 }
 
 function tarikDariDrive(paksa) {
-  if (!navigator.onLine) return;
+  if (!navigator.onLine || typeof keyAkun !== "function") return;
   let cb = "cbDrive_" + Date.now();
   window[cb] = function(data) {
     delete window[cb];
     let oldSc = document.getElementById(cb);
     if (oldSc) oldSc.remove();
     if (data && Array.isArray(data.produk) && (data.produk.length > 0 || (data.riwayat && data.riwayat.length > 0))) {
-      let cloudCore = JSON.stringify({ p: data.produk, r: data.riwayat || [], b: data.belanja || [], pr: data.profil || null });
+      let cloudCore = JSON.stringify({ p: data.produk, r: data.riwayat || [], b: data.belanja || [], t: data.toko || null });
       let lok = kumpulkanDataDrive();
-      let lokCore = JSON.stringify({ p: lok.produk, r: lok.riwayat, b: lok.belanja, pr: lok.profil });
+      let lokCore = JSON.stringify({ p: lok.produk, r: lok.riwayat, b: lok.belanja, t: lok.toko });
       if (cloudCore !== lokCore && (paksa || cloudCore !== lastDriveHash)) {
-        if (typeof produk !== "undefined") { produk.length = 0; data.produk.forEach(x => produk.push(x)); }
-        if (typeof riwayat !== "undefined" && data.riwayat) { riwayat.length = 0; data.riwayat.forEach(x => riwayat.push(x)); }
-        if (typeof belanja !== "undefined" && data.belanja) { belanja.length = 0; data.belanja.forEach(x => belanja.push(x)); }
-        if (typeof profilToko !== "undefined" && data.profil) Object.assign(profilToko, data.profil);
-        if (typeof simpanData === "function") simpanData();
+        localStorage.setItem(keyAkun("kasir_produk"), JSON.stringify(data.produk));
+        if (data.riwayat) localStorage.setItem(keyAkun("kasir_riwayat"), JSON.stringify(data.riwayat));
+        if (data.belanja) localStorage.setItem(keyAkun("kasir_belanja"), JSON.stringify(data.belanja));
+        if (data.toko) localStorage.setItem(keyAkun("kasir_toko"), JSON.stringify(data.toko));
         lastDriveHash = cloudCore;
-        if (typeof renderProduk === "function") renderProduk();
-        if (typeof renderKasir === "function") renderKasir();
-        if (typeof renderLaporan === "function") renderLaporan();
-        if (typeof updateHeaderToko === "function") updateHeaderToko();
+        location.reload();
       } else {
         lastDriveHash = lokCore;
       }
@@ -1442,9 +1437,9 @@ function tarikDariDrive(paksa) {
   document.body.appendChild(sc);
 }
 
-setInterval(kirimKeDrive, 5000);
-setInterval(() => tarikDariDrive(false), 10000);
-setTimeout(() => tarikDariDrive(false), 1500);
+setInterval(kirimKeDrive, 4000);
+setInterval(() => tarikDariDrive(false), 9000);
+setTimeout(() => tarikDariDrive(false), 1200);
 </script>
 </body>
 </html>
