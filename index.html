@@ -1360,54 +1360,45 @@ terapkanModeTema(); if(typeof gambarGrafik7Hari==="function") gambarGrafik7Hari(
 
 <script>
 let lastDriveHash = "";
-var DRIVE_EP = atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J4WEhQMzh1U3ItYlJDWU9UbzlrR0huSTMwb2IzM25xTnFmWHF2d0dUbWxMbUN1SVNjUUp0ZHJadWQwSXhwdzBGZVQvZXhlYw==");
+var DRIVE_EP = atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J6Xzd0RlhYMjNuY3g3VXByS2dsWkZlWmxiTXpfSWhIVHFYWVhvcEtob0J0em53TzN0aDVBXzZuOTdnUGYxdXpfWEsvZXhlYw==");
 
 function getNamaTokoSync() {
   let el = document.getElementById("headerNamaToko") || document.querySelector("header b, header h1, header div");
-  let raw = localStorage.getItem("kasir_akun_aktif") || (el ? el.innerText.split(String.fromCharCode(10))[0] : "utama");
-  return raw.toLowerCase().replace(/[^a-z0-9]/g, "_") || "utama";
+  let raw = (el ? el.innerText.split(String.fromCharCode(10))[0] : "") || localStorage.getItem("kasir_akun_aktif") || "utama";
+  return raw.trim().toLowerCase().replace(/[^a-z0-9]/g, "_") || "utama";
 }
 
 function kumpulkanDataDrive() {
-  let dump = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    let k = localStorage.key(i);
-    if (k && !["firebase_db_url", "gemini_api_key", "app_theme_mode", "app_font_family", "app_font_zoom", "app_bg_color"].includes(k)) {
-      dump[k] = localStorage.getItem(k);
-    }
-  }
-  return { akun: getNamaTokoSync(), updatedAt: Date.now(), storage: dump };
+  return {
+    akun: getNamaTokoSync(),
+    updatedAt: Date.now(),
+    produk: typeof produk !== "undefined" ? produk : [],
+    riwayat: typeof riwayat !== "undefined" ? riwayat : [],
+    belanja: typeof belanja !== "undefined" ? belanja : [],
+    profil: typeof profilToko !== "undefined" ? profilToko : null
+  };
 }
 
 function kirimKeDrive() {
   if (!navigator.onLine) return;
   let payload = kumpulkanDataDrive();
-  let str = JSON.stringify(payload);
-  let h = JSON.stringify(payload.storage);
-  if (h === lastDriveHash) return;
+  let coreStr = JSON.stringify({ p: payload.produk, r: payload.riwayat, b: payload.belanja, pr: payload.profil });
+  if (coreStr === lastDriveHash) return;
+  if (payload.produk.length === 0 && payload.riwayat.length === 0) return;
   try {
     let ifr = document.getElementById("ifrSyncDrive");
     if (!ifr) {
       ifr = document.createElement("iframe");
-      ifr.id = "ifrSyncDrive";
-      ifr.name = "ifrSyncDrive";
-      ifr.style.display = "none";
+      ifr.id = "ifrSyncDrive"; ifr.name = "ifrSyncDrive"; ifr.style.display = "none";
       document.body.appendChild(ifr);
     }
     let frm = document.createElement("form");
-    frm.method = "POST";
-    frm.action = DRIVE_EP;
-    frm.target = "ifrSyncDrive";
-    frm.style.display = "none";
+    frm.method = "POST"; frm.action = DRIVE_EP; frm.target = "ifrSyncDrive"; frm.style.display = "none";
     let inp = document.createElement("input");
-    inp.type = "hidden";
-    inp.name = "payload";
-    inp.value = str;
-    frm.appendChild(inp);
-    document.body.appendChild(frm);
-    frm.submit();
+    inp.type = "hidden"; inp.name = "payload"; inp.value = JSON.stringify(payload);
+    frm.appendChild(inp); document.body.appendChild(frm); frm.submit();
     setTimeout(() => frm.remove(), 2000);
-    lastDriveHash = h;
+    lastDriveHash = coreStr;
     let el = document.getElementById("statusSyncCloud");
     if (el) el.innerText = "Tersimpan (" + new Date().toTimeString().slice(0,5) + ")";
   } catch (e) {}
@@ -1420,19 +1411,29 @@ function tarikDariDrive(paksa) {
     delete window[cb];
     let oldSc = document.getElementById(cb);
     if (oldSc) oldSc.remove();
-    if (data && data.storage) {
-      let h = JSON.stringify(data.storage);
-      let lok = JSON.stringify(kumpulkanDataDrive().storage);
-      if (h !== lok && (paksa || h !== lastDriveHash)) {
-        Object.keys(data.storage).forEach(k => localStorage.setItem(k, data.storage[k]));
-        lastDriveHash = h;
-        location.reload();
+    if (data && Array.isArray(data.produk) && (data.produk.length > 0 || (data.riwayat && data.riwayat.length > 0))) {
+      let cloudCore = JSON.stringify({ p: data.produk, r: data.riwayat || [], b: data.belanja || [], pr: data.profil || null });
+      let lok = kumpulkanDataDrive();
+      let lokCore = JSON.stringify({ p: lok.produk, r: lok.riwayat, b: lok.belanja, pr: lok.profil });
+      if (cloudCore !== lokCore && (paksa || cloudCore !== lastDriveHash)) {
+        if (typeof produk !== "undefined") { produk.length = 0; data.produk.forEach(x => produk.push(x)); }
+        if (typeof riwayat !== "undefined" && data.riwayat) { riwayat.length = 0; data.riwayat.forEach(x => riwayat.push(x)); }
+        if (typeof belanja !== "undefined" && data.belanja) { belanja.length = 0; data.belanja.forEach(x => belanja.push(x)); }
+        if (typeof profilToko !== "undefined" && data.profil) Object.assign(profilToko, data.profil);
+        if (typeof simpanData === "function") simpanData();
+        lastDriveHash = cloudCore;
+        if (typeof renderProduk === "function") renderProduk();
+        if (typeof renderKasir === "function") renderKasir();
+        if (typeof renderLaporan === "function") renderLaporan();
+        if (typeof updateHeaderToko === "function") updateHeaderToko();
       } else {
-        lastDriveHash = lok;
-        let el = document.getElementById("statusSyncCloud");
-        if (el) el.innerText = "Drive Aktif (" + new Date().toTimeString().slice(0,5) + ")";
+        lastDriveHash = lokCore;
       }
-    } else if (paksa) { kirimKeDrive(); }
+      let el = document.getElementById("statusSyncCloud");
+      if (el) el.innerText = "Drive Aktif (" + new Date().toTimeString().slice(0,5) + ")";
+    } else {
+      kirimKeDrive();
+    }
   };
   let sc = document.createElement("script");
   sc.id = cb;
@@ -1442,7 +1443,7 @@ function tarikDariDrive(paksa) {
 }
 
 setInterval(kirimKeDrive, 5000);
-setInterval(() => tarikDariDrive(false), 12000);
+setInterval(() => tarikDariDrive(false), 10000);
 setTimeout(() => tarikDariDrive(false), 1500);
 </script>
 </body>
