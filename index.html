@@ -1119,7 +1119,7 @@ async function tanyaGeminiOnline() {
   let ringkasProduk = produk.map(p => `${p.nama} (Harga: ${p.harga}, Stok: ${p.stok})`).join(", ");
   let totalOmz = riwayat.filter(r => r.status !== "BELUM").reduce((a, b) => a + b.total, 0);
   let promptTxt = `Kamu asisten bisnis toko ritel. Data toko saat ini -> Total Omzet: Rp ${totalOmz}, Jumlah Transaksi: ${riwayat.length}, Daftar Produk & Stok: [${ringkasProduk}]. Jawab singkat, praktis, bahasa Indonesia untuk pertanyaan pemilik toko: "${q}"`;
-  let base = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMi41LWZsYXNoOmdlbmVyYXRlQ29udGVudD9rZXk9");
+  let base = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMy41LWZsYXNoLWxpdGU6Z2VuZXJhdGVDb250ZW50P2tleT0=");
   try {
     let res = await fetch(base + encodeURIComponent(key), {
       method: "POST",
