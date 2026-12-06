@@ -144,6 +144,14 @@
     <button onclick="jalankanAIAsisten()" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;">Analisis Ulang</button>
   </div>
   <div id="hasilAIAsisten" style="font-size:12px;color:#1e293b;line-height:1.5;">Memuat analisis data toko...</div>
+  <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #86efac;">
+    <div style="display:flex;gap:6px;margin-bottom:6px;">
+      <input id="inTanyaAI" type="text" placeholder="Tanya AI Online (misal: saran promo minggu ini)..." style="flex:1;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+      <button onclick="tanyaGeminiOnline()" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;">Tanya</button>
+      <button onclick="aturKeyGemini()" title="Atur API Key Gemini" style="background:#475569;color:#fff;border:none;border-radius:6px;padding:6px 8px;font-size:12px;cursor:pointer;">&#9881;</button>
+    </div>
+    <div id="jawabanGeminiOnline" style="display:none;background:#fff;border:1px solid #bae6fd;border-radius:8px;padding:8px;font-size:12px;color:#0f172a;line-height:1.5;white-space:pre-line;"></div>
+  </div>
 </div>
 
 
@@ -1092,6 +1100,41 @@ setInterval(updateBadgeKasbon, 800);
 </script>
 
 <script>
+function aturKeyGemini() {
+  let k = localStorage.getItem("gemini_api_key") || "";
+  let baru = prompt("Masukkan Google Gemini API Key Anda (dapatkan gratis di Google AI Studio):", k);
+  if (baru !== null) {
+    localStorage.setItem("gemini_api_key", baru.trim());
+    alert(baru.trim() ? "API Key Gemini berhasil disimpan!" : "API Key dihapus.");
+  }
+}
+async function tanyaGeminiOnline() {
+  let key = localStorage.getItem("gemini_api_key");
+  if (!key) { aturKeyGemini(); key = localStorage.getItem("gemini_api_key"); if (!key) return; }
+  let q = document.getElementById("inTanyaAI").value.trim();
+  if (!q) { alert("Ketik pertanyaan terlebih dahulu."); return; }
+  let out = document.getElementById("jawabanGeminiOnline");
+  out.style.display = "block";
+  out.innerHTML = "<i>Sedang menganalisis data toko dengan Gemini AI...</i>";
+  let ringkasProduk = produk.map(p => `${p.nama} (Harga: ${p.harga}, Stok: ${p.stok})`).join(", ");
+  let totalOmz = riwayat.filter(r => r.status !== "BELUM").reduce((a, b) => a + b.total, 0);
+  let promptTxt = `Kamu asisten bisnis toko ritel. Data toko saat ini -> Total Omzet: Rp ${totalOmz}, Jumlah Transaksi: ${riwayat.length}, Daftar Produk & Stok: [${ringkasProduk}]. Jawab singkat, praktis, bahasa Indonesia untuk pertanyaan pemilik toko: "${q}"`;
+  let ep = ["ht","tps://https://googleapis.com"].join("") + encodeURIComponent(key);
+  try {
+    let res = await fetch(ep, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: promptTxt }] }] })
+    });
+    let data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    let teks = data.candidates[0].content.parts[0].text;
+    out.innerHTML = "<b>&#129302; Gemini AI:</b>
+" + teks.replace(/\*\*/g, "");
+  } catch (e) {
+    out.innerHTML = "<span style='color:#dc2626;'>Gagal terhubung ke Gemini: " + e.message + "</span>";
+  }
+}
 function jalankanAIAsisten() {
   let box = document.getElementById("hasilAIAsisten");
   if (!box || typeof riwayat === "undefined" || typeof produk === "undefined") return;
