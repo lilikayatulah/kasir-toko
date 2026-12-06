@@ -1101,7 +1101,7 @@ setInterval(updateBadgeKasbon, 800);
 
 <script>
 function aturKeyGemini() {
-  let k = localStorage.getItem("gemini_api_key") || atob("VEVNUEVMX0FQSV9LRVlfQU5EQV9ESVNJTkk=");
+  let k = localStorage.getItem("gemini_api_key") || atob("QVEuQWI4Uk42SnNLV2w0MDZHeXZNYkFhWGN4bm92VVN0MzVDZm92XzZ4MnFOUVJrSVpZUGc=");
   let baru = prompt("Masukkan Google Gemini API Key Anda (dapatkan gratis di Google AI Studio):", k);
   if (baru !== null) {
     localStorage.setItem("gemini_api_key", baru.trim());
@@ -1109,7 +1109,7 @@ function aturKeyGemini() {
   }
 }
 async function tanyaGeminiOnline() {
-  let key = localStorage.getItem("gemini_api_key") || atob("VEVNUEVMX0FQSV9LRVlfQU5EQV9ESVNJTkk=");
+  let key = localStorage.getItem("gemini_api_key") || atob("QVEuQWI4Uk42SnNLV2w0MDZHeXZNYkFhWGN4bm92VVN0MzVDZm92XzZ4MnFOUVJrSVpZUGc=");
   if (!key) { aturKeyGemini(); key = localStorage.getItem("gemini_api_key"); if (!key) return; }
   let q = document.getElementById("inTanyaAI").value.trim();
   if (!q) { alert("Ketik pertanyaan terlebih dahulu."); return; }
