@@ -1176,5 +1176,30 @@ function jalankanAIAsisten() {
 }
 setInterval(jalankanAIAsisten, 1500);
 </script>
+
+<style id="styleCustomFont"></style>
+<script>
+function terapkanTampilanFont() {
+  let f = localStorage.getItem("app_font_family") || "system-ui, -apple-system, sans-serif";
+  let z = localStorage.getItem("app_font_zoom") || "1";
+  let st = document.getElementById("styleCustomFont");
+  if (st) {
+    st.innerHTML = `body, button, input, select, textarea { font-family: ${f} !important; } body { zoom: ${z}; }`;
+  }
+  let elF = document.getElementById("selJenisFont");
+  let elZ = document.getElementById("selUkuranFont");
+  if (elF) elF.value = f;
+  if (elZ) elZ.value = z;
+}
+function ubahTampilanFont() {
+  let f = document.getElementById("selJenisFont").value;
+  let z = document.getElementById("selUkuranFont").value;
+  localStorage.setItem("app_font_family", f);
+  localStorage.setItem("app_font_zoom", z);
+  terapkanTampilanFont();
+}
+document.addEventListener("DOMContentLoaded", terapkanTampilanFont);
+terapkanTampilanFont();
+</script>
 </body>
 </html>
