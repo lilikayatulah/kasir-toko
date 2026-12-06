@@ -796,7 +796,7 @@
   });
   let maxVal = Math.max(10000, ...days.map(x => Math.max(x.omz, x.blj)));
   let padL = 38, padB = 22, padT = 14, gw = w - padL - 10, gh = h - padB - padT;
-  ctx.strokeStyle = "#e2e8f0"; ctx.fillStyle = "#64748b"; ctx.font = "10px sans-serif";
+  let isDk = document.getElementById("styleDarkMode") && document.getElementById("styleDarkMode").innerHTML !== ""; ctx.strokeStyle = isDk ? "#334155" : "#e2e8f0"; ctx.fillStyle = isDk ? "#cbd5e1" : "#64748b"; ctx.font = "10px sans-serif";
   for (let g = 0; g <= 2; g++) {
     let y = padT + gh - (gh * g / 2);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - 10, y); ctx.stroke();
@@ -811,7 +811,7 @@
     ctx.fillRect(cx - bw - 1, padT + gh - hOmz, bw, hOmz);
     ctx.fillStyle = "#f59e0b";
     ctx.fillRect(cx + 1, padT + gh - hBlj, bw, hBlj);
-    ctx.fillStyle = "#475569"; ctx.textAlign = "center";
+    ctx.fillStyle = isDk ? "#cbd5e1" : "#475569"; ctx.textAlign = "center";
     ctx.fillText(x.lbl, cx, h - 6);
     ctx.textAlign = "left";
   });
@@ -843,7 +843,7 @@ function gambarGrafik7Hari() {
   });
   let maxVal = Math.max(10000, ...days.map(x => Math.max(x.omz, x.blj)));
   let padL = 40, padB = 22, padT = 14, gw = w - padL - 10, gh = h - padB - padT;
-  ctx.strokeStyle = "#e2e8f0"; ctx.fillStyle = "#64748b"; ctx.font = "10px sans-serif";
+  let isDk = document.getElementById("styleDarkMode") && document.getElementById("styleDarkMode").innerHTML !== ""; ctx.strokeStyle = isDk ? "#334155" : "#e2e8f0"; ctx.fillStyle = isDk ? "#cbd5e1" : "#64748b"; ctx.font = "10px sans-serif";
   for (let g = 0; g <= 2; g++) {
     let y = padT + gh - (gh * g / 2);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - 10, y); ctx.stroke();
@@ -858,7 +858,7 @@ function gambarGrafik7Hari() {
     ctx.fillRect(cx - bw - 1, padT + gh - hOmz, bw, hOmz);
     ctx.fillStyle = "#f59e0b";
     ctx.fillRect(cx + 1, padT + gh - hBlj, bw, hBlj);
-    ctx.fillStyle = "#475569"; ctx.textAlign = "center";
+    ctx.fillStyle = isDk ? "#cbd5e1" : "#475569"; ctx.textAlign = "center";
     ctx.fillText(x.lbl, cx, h - 6);
     ctx.textAlign = "left";
   });
@@ -1299,18 +1299,36 @@ function terapkanModeTema() {
   let isDark = (m === "dark") || (m === "auto" && mqDark.matches);
   let st = document.getElementById("styleDarkMode");
   if (st) {
-    st.innerHTML = isDark ? `
-      html, body { background-color: #0f172a !important; color: #f1f5f9 !important; }
-      .card, .box, .modal-content, nav, .bottom-nav, .nav-bottom, [style*="background:#fff"], [style*="background: #fff"], [style*="background:#ffffff"] {
-        background-color: #1e293b !important; color: #f1f5f9 !important; border-color: #334155 !important;
+        st.innerHTML = isDark ? `
+      html, body { background-color: #0b1120 !important; color: #f8fafc !important; }
+      div, section, nav, form, .card, .box, .modal-content {
+        border-color: #334155 !important;
       }
-      [style*="background:#f8fafc"], [style*="background:#f1f5f9"] {
-        background-color: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important;
+      .card, .box, .modal-content, nav, [style*="background:#fff"], [style*="background: #fff"], [style*="background:#ffffff"], [style*="background: #ffffff"], [style*="linear-gradient"] {
+        background: #1e293b !important;
+        background-color: #1e293b !important;
+        color: #f8fafc !important;
       }
+      [style*="background:#f8fafc"], [style*="background: #f8fafc"], [style*="background:#f1f5f9"], [style*="background: #f1f5f9"] {
+        background-color: #0f172a !important;
+        color: #f1f5f9 !important;
+      }
+      p, span, b, strong, label, h1, h2, h3, h4, td, th, div {
+        color: #f1f5f9;
+      }
+      [style*="color:#1e293b"], [style*="color: #1e293b"], [style*="color:#0f172a"], [style*="color:#475569"], [style*="color:#64748b"], [style*="color: #64748b"] {
+        color: #cbd5e1 !important;
+      }
+      [style*="color:#14532d"], [style*="color:#15803d"], [style*="color:#16a34a"], [style*="color:#0f766e"] {
+        color: #4ade80 !important;
+      }
+      [style*="color:#dc2626"] { color: #f87171 !important; }
+      [style*="color:#b45309"] { color: #fbbf24 !important; }
       input, select, textarea {
-        background-color: #0f172a !important; color: #f8fafc !important; border-color: #475569 !important;
+        background-color: #0f172a !important; color: #ffffff !important; border: 1px solid #475569 !important;
       }
-      b, h1, h2, h3, h4, span, p, td, th, label { color: inherit; }
+      nav button:not(.active) { background-color: transparent !important; color: #94a3b8 !important; }
+      nav button.active { background-color: #14532d !important; color: #4ade80 !important; }
     ` : "";
   }
   ["auto", "light", "dark"].forEach(k => {
@@ -1323,10 +1341,10 @@ function terapkanModeTema() {
 }
 function pilihModeTema(m) {
   localStorage.setItem("app_theme_mode", m);
-  terapkanModeTema();
+  terapkanModeTema(); if(typeof gambarGrafik7Hari==="function") gambarGrafik7Hari();
 }
 mqDark.addEventListener("change", terapkanModeTema);
-terapkanModeTema();
+terapkanModeTema(); if(typeof gambarGrafik7Hari==="function") gambarGrafik7Hari();
 </script>
 </body>
 </html>
