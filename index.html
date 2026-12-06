@@ -256,7 +256,18 @@
     </div>
   </div>
 <div style="padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:center;">
-    <span style="font-size:12px;color:#475569;">Kunci AI Gemini (Opsional)</span>
+    
+  <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <b style="font-size:12px;color:#1e293b;">Sinkronisasi Cloud (Firebase)</b>
+      <span id="statusSyncCloud" style="font-size:11px;color:#64748b;">Belum diatur</span>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button type="button" onclick="aturUrlFirebase()" style="flex:1;background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px;font-size:11px;font-weight:600;cursor:pointer;">Atur URL Firebase</button>
+      <button type="button" onclick="tarikDataCloud(true)" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;">Sinkron Sekarang</button>
+    </div>
+  </div>
+<span style="font-size:12px;color:#475569;">Kunci AI Gemini (Opsional)</span>
     <button type="button" onclick="aturKeyGemini()" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;">Atur API Key (••••)</button>
   </div>
 </div>
@@ -1348,6 +1359,91 @@ function pilihModeTema(m) {
 }
 mqDark.addEventListener("change", terapkanModeTema);
 terapkanModeTema(); if(typeof gambarGrafik7Hari==="function") gambarGrafik7Hari();
+</script>
+
+<script>
+let lastCloudHash = "";
+function getUrlFirebase() {
+  let u = (localStorage.getItem("firebase_db_url") || "").trim();
+  if (!u) return "";
+  return u.endsWith("/") ? u.slice(0, -1) : u;
+}
+function getNamaAkunAktif() {
+  let el = document.getElementById("headerNamaToko") || document.querySelector("header b, header h1, header div");
+  let raw = localStorage.getItem("kasir_akun_aktif") || (el ? el.innerText.split("\n")[0] : "utama");
+  return raw.toLowerCase().replace(/[^a-z0-9]/g, "_") || "utama";
+}
+function aturUrlFirebase() {
+  let cur = localStorage.getItem("firebase_db_url") || "";
+  let baru = prompt("Masukkan URL Firebase Realtime Database Anda (akhiran .firebaseio.com atau .firebasedatabase.app):", cur);
+  if (baru !== null) {
+    localStorage.setItem("firebase_db_url", baru.trim());
+    if (baru.trim()) tarikDataCloud(true);
+    updateStatusSync("URL tersimpan");
+  }
+}
+function updateStatusSync(txt) {
+  let el = document.getElementById("statusSyncCloud");
+  if (el) el.innerText = txt;
+}
+function kumpulkanDataLokal() {
+  let akun = getNamaAkunAktif();
+  let dump = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    let k = localStorage.key(i);
+    if (k && !["firebase_db_url", "gemini_api_key", "app_theme_mode", "app_font_family", "app_font_zoom", "app_bg_color"].includes(k)) {
+      dump[k] = localStorage.getItem(k);
+    }
+  }
+  return { akun: akun, updatedAt: Date.now(), storage: dump };
+}
+async function kirimDataCloud() {
+  let base = getUrlFirebase();
+  if (!base || !navigator.onLine) return;
+  let payload = kumpulkanDataLokal();
+  let h = JSON.stringify(payload.storage);
+  if (h === lastCloudHash) return;
+  try {
+    let res = await fetch(`${base}/kasir_sync/${payload.akun}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      lastCloudHash = h;
+      let jam = new Date().toTimeString().slice(0, 5);
+      updateStatusSync("Tersinkron " + jam);
+    }
+  } catch (e) { updateStatusSync("Offline / Gagal"); }
+}
+async function tarikDataCloud(paksa) {
+  let base = getUrlFirebase();
+  if (!base || !navigator.onLine) return;
+  let akun = getNamaAkunAktif();
+  try {
+    let res = await fetch(`${base}/kasir_sync/${akun}.json`);
+    let data = await res.json();
+    if (data && data.storage) {
+      let h = JSON.stringify(data.storage);
+      let lok = JSON.stringify(kumpulkanDataLokal().storage);
+      if (h !== lok && (paksa || h !== lastCloudHash)) {
+        Object.keys(data.storage).forEach(k => localStorage.setItem(k, data.storage[k]));
+        lastCloudHash = h;
+        updateStatusSync("Data diperbarui");
+        location.reload();
+      } else {
+        lastCloudHash = lok;
+        let jam = new Date().toTimeString().slice(0, 5);
+        updateStatusSync("Aktif (" + jam + ")");
+      }
+    } else if (paksa) {
+      await kirimDataCloud();
+    }
+  } catch (e) { updateStatusSync("Gagal terhubung"); }
+}
+setInterval(() => { if (getUrlFirebase()) kirimDataCloud(); }, 4000);
+setInterval(() => { if (getUrlFirebase()) tarikDataCloud(false); }, 10000);
+if (getUrlFirebase()) setTimeout(() => tarikDataCloud(false), 1200);
 </script>
 </body>
 </html>
