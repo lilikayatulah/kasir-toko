@@ -73,16 +73,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kasir Toko">
 
-<script src="jspdf.umd.min.js"></script>
   <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kasir Toko">
+<script src="jspdf.umd.min.js"></script>
 </head>
 <body>
   <div class="header">
     <div style="display:flex;align-items:center;gap:8px;"><img id="hdrLogo" src="" style="display:none;width:30px;height:30px;border-radius:8px;object-fit:cover;background:#fff;"><div><h1 id="headerTitle" style="font-size:18px;line-height:1.1;">TOKO SAYA</h1><small id="headerSub" style="font-size:11px;color:#bbf7d0;font-weight:600;">Menu Kasir</small></div></div>
-    <div class="header-btns"><button class="pill-top" onclick="bukaModal('modalAkun')">Akun</button><button class="pill-top" onclick="bukaModal('modalToko')">Toko</button><span class="pill-status">Offline</span></div>
+    <div class="header-btns"><button class="pill-top" onclick="bukaModal('modalAkun')">Akun</button><button class="pill-top" onclick="bukaModal('modalToko')">Toko</button><button onclick="bukaModalKasbon()" id="btnKasbonTop" style="background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.35);padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;">Kasbon (0)</button></div>
   </div>
   <div id="pageKasir" class="page active container">
     <input type="text" id="cariBarang" class="search-box" placeholder="Cari nama barang atau kategori..." oninput="renderKasir()">
@@ -1031,5 +1031,56 @@ window.addEventListener('DOMContentLoaded', () => {
       <button class="btn" onclick="buatAkunBaru()">Buat & Masuk ke Akun Baru</button>
     </div>
   </div></div>
+
+<div id="modalKasbon" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:14px;width:100%;max-width:400px;max-height:80vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+    <div style="background:#14532d;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <b style="font-size:15px;">Daftar Piutang / Kasbon</b>
+        <div id="subTotalKasbon" style="font-size:12px;color:#bbf7d0;margin-top:2px;">Total: Rp 0</div>
+      </div>
+      <button onclick="tutupModalKasbon()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">&times;</button>
+    </div>
+    <div id="listModalKasbon" style="padding:12px;overflow-y:auto;flex:1;"></div>
+  </div>
+</div>
+
+<script>
+function updateBadgeKasbon() {
+  let btn = document.getElementById("btnKasbonTop");
+  if (!btn || typeof riwayat === "undefined") return;
+  let jml = riwayat.filter(r => r.status === "BELUM").length;
+  btn.innerText = "Kasbon (" + jml + ")";
+  btn.style.background = jml > 0 ? "#dc2626" : "rgba(255,255,255,0.18)";
+}
+function bukaModalKasbon() {
+  let wrap = document.getElementById("listModalKasbon");
+  let sub = document.getElementById("subTotalKasbon");
+  let list = [], tot = 0;
+  riwayat.forEach((r, idx) => {
+    if (r.status === "BELUM") { list.push({ r: r, idx: idx }); tot += r.total; }
+  });
+  sub.innerText = "Total Belum Lunas: Rp " + tot.toLocaleString("id-ID");
+  if (list.length === 0) {
+    wrap.innerHTML = "<p style='text-align:center;color:#64748b;padding:24px 0;'>Semua nota sudah lunas!</p>";
+  } else {
+    wrap.innerHTML = list.map(o => `
+      <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <b style="font-size:13px;color:#1e293b;">${o.r.pembeli || "Umum"}</b>
+          <div style="font-size:11px;color:#64748b;">${o.r.waktu}</div>
+          <div style="font-size:13px;font-weight:700;color:#dc2626;margin-top:2px;">Rp ${o.r.total.toLocaleString("id-ID")}</div>
+        </div>
+        <button onclick="lunasiNota(${o.idx});bukaModalKasbon();" style="background:#16a34a;color:#fff;border:none;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Lunasi</button>
+      </div>
+    `).join("");
+  }
+  document.getElementById("modalKasbon").style.display = "flex";
+}
+function tutupModalKasbon() {
+  document.getElementById("modalKasbon").style.display = "none";
+}
+setInterval(updateBadgeKasbon, 800);
+</script>
 </body>
 </html>
