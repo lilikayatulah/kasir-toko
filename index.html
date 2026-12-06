@@ -750,6 +750,33 @@
   }
 
   
+  
+  function kumpulkanJSONBackup() {
+    let semuaData = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      let k = localStorage.key(i);
+      if (k && k.startsWith("kasir_")) {
+        semuaData[k] = localStorage.getItem(k);
+      }
+    }
+    return JSON.stringify(semuaData);
+  }
+
+  function jalankanAutoBackup() {
+    let jsonStr = kumpulkanJSONBackup();
+    localStorage.setItem("autobackup_cadangan_terakhir", jsonStr);
+    if (window.AndroidPDF && window.AndroidPDF.simpanAutoBackup) {
+      window.AndroidPDF.simpanAutoBackup(jsonStr);
+    }
+  }
+
+  document.addEventListener("visibilitychange", function() {
+    if (document.visibilityState === "hidden") {
+      jalankanAutoBackup();
+    }
+  });
+  window.addEventListener("pagehide", jalankanAutoBackup);
+
   function eksporBackup() {
     let semuaData = {};
     for (let i = 0; i < localStorage.length; i++) {
