@@ -138,6 +138,14 @@
   </div>
   <canvas id="canvasGrafik" style="width:100%;height:170px;display:block;"></canvas>
 </div>
+<div style="background:linear-gradient(135deg,#f0fdf4,#ecfeff);border:1px solid #bbf7d0;border-radius:12px;padding:12px;margin-top:12px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <b style="font-size:13px;color:#14532d;">&#10024; AI Asisten Bisnis (Offline)</b>
+    <button onclick="jalankanAIAsisten()" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;">Analisis Ulang</button>
+  </div>
+  <div id="hasilAIAsisten" style="font-size:12px;color:#1e293b;line-height:1.5;">Memuat analisis data toko...</div>
+</div>
+
 
     </div>
     <div class="card-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 style="margin:0;">Riwayat Nota Penjualan</h3><button class="btn-sm btn-red" onclick="hapusSemuaNota()">Hapus Semua</button></div><div id="listRiwayat" style="font-size:13px; color:var(--muted);">Belum ada penjualan.</div></div>
@@ -1081,6 +1089,50 @@ function tutupModalKasbon() {
   document.getElementById("modalKasbon").style.display = "none";
 }
 setInterval(updateBadgeKasbon, 800);
+</script>
+
+<script>
+function jalankanAIAsisten() {
+  let box = document.getElementById("hasilAIAsisten");
+  if (!box || typeof riwayat === "undefined" || typeof produk === "undefined") return;
+  if (riwayat.length === 0) {
+    box.innerHTML = "<span style='color:#64748b;'>Belum ada transaksi. Mulai catat penjualan agar AI bisa menganalisis produk terlaris & prediksi stok.</span>";
+    return;
+  }
+  let terjual = {}, omzItem = {}, jamMap = {}, minTgl = new Date();
+  riwayat.forEach(r => {
+    let dt = parseTglItem(r);
+    if (dt && dt < minTgl) minTgl = dt;
+    let jm = (r.waktu && r.waktu.includes(",")) ? r.waktu.split(",")[1].trim().slice(0,2) : "";
+    if (jm) jamMap[jm] = (jamMap[jm] || 0) + 1;
+    (r.items || []).forEach(it => {
+      terjual[it.nama] = (terjual[it.nama] || 0) + (it.qty || 1);
+      omzItem[it.nama] = (omzItem[it.nama] || 0) + ((it.harga || 0) * (it.qty || 1));
+    });
+  });
+  let hariAktif = Math.max(1, Math.ceil((new Date() - minTgl) / 86400000));
+  let topList = Object.keys(terjual).sort((a,b) => terjual[b] - terjual[a]).slice(0, 3);
+  let topTxt = topList.length ? topList.map((n,i) => `${i+1}. <b>${n}</b> (${terjual[n]}x, Rp ${omzItem[n].toLocaleString("id-ID")})`).join("<br>") : "-";
+  let restock = [];
+  produk.forEach(p => {
+    let laku = terjual[p.nama] || 0;
+    let rataHari = laku / hariAktif;
+    let sisaHari = rataHari > 0 ? Math.floor(p.stok / rataHari) : (p.stok <= 5 ? 3 : 99);
+    if (p.stok <= 5 || sisaHari <= 5) {
+      let saran = Math.max(10, Math.ceil(rataHari * 7) - p.stok);
+      let ket = p.stok === 0 ? "<b style='color:#dc2626;'>HABIS!</b>" : `sisa <b>${p.stok}</b> (~${sisaHari} hari lagi)`;
+      restock.push(`&bull; <b>${p.nama}</b>: ${ket} &rarr; Saran kulakan <b>+${saran}</b>`);
+    }
+  });
+  let jamRamai = Object.keys(jamMap).sort((a,b) => jamMap[b] - jamMap[a])[0];
+  let saranRestock = restock.length ? restock.slice(0, 4).join("<br>") : "<span style='color:#15803d;'>Semua stok aman untuk 5+ hari ke depan.</span>";
+  box.innerHTML = `
+    <div style="margin-bottom:6px;"><b style="color:#0f766e;">&#128293; Produk Terlaris:</b><br>${topTxt}</div>
+    <div style="margin-bottom:6px;"><b style="color:#b45309;">&#128230; Prediksi Stok & Restock:</b><br>${saranRestock}</div>
+    ${jamRamai ? `<div style="font-size:11px;color:#475569;">&#9200; Jam transaksi paling ramai sekitar pukul <b>${jamRamai}:00</b>.</div>` : ""}
+  `;
+}
+setInterval(jalankanAIAsisten, 1500);
 </script>
 </body>
 </html>
