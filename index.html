@@ -749,6 +749,74 @@
     simpanSemua(); renderLaporan(); showToast("Semua riwayat belanja dihapus");
   }
 
+  
+  function eksporBackup() {
+    let semuaData = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      let k = localStorage.key(i);
+      if (k && k.startsWith("kasir_")) {
+        semuaData[k] = localStorage.getItem(k);
+      }
+    }
+    let jsonStr = JSON.stringify(semuaData);
+    let box = document.getElementById("txtBackupKode");
+    if (box) box.value = jsonStr;
+
+    let namaFile = "Backup_KasirToko_" + new Date().toISOString().slice(0,10) + ".json";
+    try {
+      let blob = new Blob([jsonStr], { type: "application/json" });
+      let url = URL.createObjectURL(blob);
+      let a = document.createElement("a");
+      a.href = url;
+      a.download = namaFile;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (e) {}
+
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(jsonStr).catch(() => {});
+    }
+    showToast("Backup dibuat & kode disalin!");
+  }
+
+  function terapkanRestoreJSON(jsonStr) {
+    try {
+      let obj = JSON.parse(jsonStr);
+      if (!obj || typeof obj !== "object") throw new Error("Format tidak valid");
+      let kunciValid = Object.keys(obj).filter(k => k.startsWith("kasir_"));
+      if (kunciValid.length === 0) return alert("File/kode tidak berisi data Kasir Toko!");
+      if (!confirm("Timpa dan pulihkan " + kunciValid.length + " data toko dari backup ini?")) return;
+
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        let k = localStorage.key(i);
+        if (k && k.startsWith("kasir_")) localStorage.removeItem(k);
+      }
+      kunciValid.forEach(k => localStorage.setItem(k, obj[k]));
+
+      daftarAkun = JSON.parse(localStorage.getItem("kasir_daftar_akun")) || [{ user: "Utama", pin: "" }];
+      akunAktif = localStorage.getItem("kasir_akun_aktif") || "Utama";
+      muatDataAkun(); terapkanLogo(); updateCartBar(); gantiTab("Laporan");
+      alert("Data berhasil dipulihkan 100%!");
+    } catch (e) {
+      alert("Gagal memulihkan data: format backup rusak atau tidak lengkap.");
+    }
+  }
+
+  function imporBackupFile(inp) {
+    if (!inp.files || !inp.files[0]) return;
+    let r = new FileReader();
+    r.onload = function(e) { terapkanRestoreJSON(e.target.result); inp.value = ""; };
+    r.readAsText(inp.files[0]);
+  }
+
+  function imporBackupTeks() {
+    let txt = document.getElementById("txtBackupKode").value.trim();
+    if (!txt) return alert("Tempelkan kode backup pada kotak di atas terlebih dahulu!");
+    terapkanRestoreJSON(txt);
+  }
+
   function lihatNota(i) { if (riwayat[i].objNota) { renderNotaPetak(riwayat[i].objNota); bukaModal("modalNota"); } }
   terapkanLogo(); renderKasir();
 </script>
