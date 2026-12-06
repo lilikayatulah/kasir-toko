@@ -1378,7 +1378,8 @@ function simpanHpSyncCloud() {
   let val = el.value.trim().replace(/[^0-9a-zA-Z]/g, "");
   localStorage.setItem("kasir_hp_sync", val);
   lastDriveHash = "";
-  tarikDariDrive(true);
+  if (typeof produk !== "undefined" && produk.length > 0) kirimKeDrive(true);
+  setTimeout(() => tarikDariDrive(true), 1200);
   alert(val ? "Nomor HP sinkronisasi (" + val + ") disimpan! Menyinkronkan data..." : "Nomor HP dikosongkan, kembali memakai Nama Akun.");
 }
 setTimeout(() => {
@@ -1397,11 +1398,11 @@ function kumpulkanDataDrive() {
   };
 }
 
-function kirimKeDrive() {
+function kirimKeDrive(paksaKirim) {
   if (!navigator.onLine || typeof produk === "undefined") return;
   let payload = kumpulkanDataDrive();
   let coreStr = JSON.stringify({ p: payload.produk, r: payload.riwayat, b: payload.belanja, t: payload.toko });
-  if (coreStr === lastDriveHash) return;
+  if (!paksaKirim && coreStr === lastDriveHash) return;
   if (payload.produk.length === 0 && payload.riwayat.length === 0) return;
   fetch(DRIVE_EP, {
     method: "POST",
@@ -1413,6 +1414,7 @@ function kirimKeDrive() {
     if (el) el.innerText = "Tersimpan (" + new Date().toTimeString().slice(0,5) + ")";
   }).catch(() => {});
 }
+
 
 function tarikDariDrive(paksa) {
   if (!navigator.onLine || typeof keyAkun !== "function") return;
