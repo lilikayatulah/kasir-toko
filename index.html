@@ -1364,7 +1364,7 @@ terapkanModeTema(); if(typeof gambarGrafik7Hari==="function") gambarGrafik7Hari(
 
 <script>
 let lastDriveHash = "";
-var DRIVE_EP = atob("aHR0cHM6Ly9odHRwczovL2dvb2dsZS5jb21BS2Z5Y2J4WEhQMzh1U3ItYlJDWU9UbzlrR0huSTMwb2IzM25xTnFmWHF2d0dUbWxMbUN1SVNjUUp0ZHJadWQwSXhwdzBGZVQvZXhlYw==");
+var DRIVE_EP = atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J4WEhQMzh1U3ItYlJDWU9UbzlrR0huSTMwb2IzM25xTnFmWHF2d0dUbWxMbUN1SVNjUUp0ZHJadWQwSXhwdzBGZVQvZXhlYw==");
 
 function getNamaTokoSync() {
   let hp = (localStorage.getItem("kasir_hp_sync") || "").trim().replace(/[^0-9a-zA-Z]/g, "");
@@ -1403,23 +1403,22 @@ function kirimKeDrive() {
   let coreStr = JSON.stringify({ p: payload.produk, r: payload.riwayat, b: payload.belanja, t: payload.toko });
   if (coreStr === lastDriveHash) return;
   if (payload.produk.length === 0 && payload.riwayat.length === 0) return;
-  try {
-    let ifr = document.getElementById("ifrSyncDrive");
-    if (!ifr) {
-      ifr = document.createElement("iframe");
-      ifr.id = "ifrSyncDrive"; ifr.name = "ifrSyncDrive"; ifr.style.display = "none";
-      document.body.appendChild(ifr);
+  let cb = "cbSave_" + Date.now();
+  window[cb] = function(res) {
+    delete window[cb];
+    let elSc = document.getElementById(cb);
+    if (elSc) elSc.remove();
+    if (res && res.ok) {
+      lastDriveHash = coreStr;
+      let el = document.getElementById("statusSyncCloud");
+      if (el) el.innerText = "Tersimpan di Drive (" + new Date().toTimeString().slice(0,5) + ")";
     }
-    let frm = document.createElement("form");
-    frm.method = "POST"; frm.action = DRIVE_EP; frm.target = "ifrSyncDrive"; frm.style.display = "none";
-    let inp = document.createElement("input");
-    inp.type = "hidden"; inp.name = "payload"; inp.value = JSON.stringify(payload);
-    frm.appendChild(inp); document.body.appendChild(frm); frm.submit();
-    setTimeout(() => frm.remove(), 2000);
-    lastDriveHash = coreStr;
-    let el = document.getElementById("statusSyncCloud");
-    if (el) el.innerText = "Tersimpan (" + new Date().toTimeString().slice(0,5) + ")";
-  } catch (e) {}
+  };
+  let sc = document.createElement("script");
+  sc.id = cb;
+  sc.src = DRIVE_EP + "?action=save&akun=" + encodeURIComponent(payload.akun) + "&payload=" + encodeURIComponent(JSON.stringify(payload)) + "&callback=" + cb;
+  sc.onerror = function() { delete window[cb]; sc.remove(); };
+  document.body.appendChild(sc);
 }
 
 function tarikDariDrive(paksa) {
