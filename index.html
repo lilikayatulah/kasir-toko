@@ -189,7 +189,29 @@
     <div class="modal-head"><h3>Pengaturan Identitas Toko</h3><button class="close-btn" onclick="tutupModal('modalToko')">X</button></div>
     <div style="text-align:center; margin-bottom:10px;"><img id="prevLogo" src="" style="display:none; width:68px; height:68px; object-fit:cover; border-radius:12px; border:1px solid #d1d5db; margin:0 auto 6px;"><label style="display:inline-block; background:#dcfce7; color:#14532d; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:700;">Pilih / Ganti Logo Toko<input type="file" accept="image/*" style="display:none;" onchange="bacaLogo(this)"></label></div>
     <input type="text" id="inTokoNama" class="inp" placeholder="Nama Toko"><input type="text" id="inTokoAlamat" class="inp" placeholder="Alamat Toko"><input type="text" id="inTokoTelp" class="inp" placeholder="No. Telepon / WA"><input type="text" id="inTokoInfo" class="inp" placeholder="Catatan Nota (opsional)">
-    <button class="btn" onclick="simpanToko()">Simpan Pengaturan Toko</button>
+    
+<div style="margin:12px 0;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+  <b style="font-size:12px;color:#1e293b;display:block;margin-bottom:6px;">Tampilan Huruf & Ukuran</b>
+  <div style="display:flex;gap:8px;margin-bottom:10px;">
+    <select id="selJenisFont" onchange="ubahTampilanFont()" style="flex:1;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;background:#fff;">
+      <option value="system-ui, -apple-system, sans-serif">Modern (Default)</option>
+      <option value="Georgia, serif">Klasik (Serif)</option>
+      <option value="'Courier New', monospace">Mesin Tik / Struk</option>
+      <option value="'Trebuchet MS', sans-serif">Bulat / Santai</option>
+    </select>
+    <select id="selUkuranFont" onchange="ubahTampilanFont()" style="width:115px;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;background:#fff;">
+      <option value="0.9">Kecil (90%)</option>
+      <option value="1" selected>Normal (100%)</option>
+      <option value="1.12">Besar (112%)</option>
+      <option value="1.25">Sangat Besar</option>
+    </select>
+  </div>
+  <div style="padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-size:12px;color:#475569;">Kunci AI Gemini (Opsional)</span>
+    <button type="button" onclick="aturKeyGemini()" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;">Atur API Key (••••)</button>
+  </div>
+</div>
+<button class="btn" onclick="simpanToko()">Simpan Pengaturan Toko</button>
   </div></div>
 <script>
   let daftarAkun = JSON.parse(localStorage.getItem("kasir_daftar_akun")) || [{ user: "Utama", pin: "" }];
