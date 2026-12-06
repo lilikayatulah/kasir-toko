@@ -1360,12 +1360,15 @@ terapkanModeTema(); if(typeof gambarGrafik7Hari==="function") gambarGrafik7Hari(
 
 <script>
 let lastDriveHash = "";
-const DRIVE_EP = atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J6Xzd0RlhYMjNuY3g3VXByS2dsWkZlWmxiTXpfSWhIVHFYWVhvcEtob0J0em53TzN0aDVBXzZuOTdnUGYxdXpfWEsvZXhlYw==");
+const DRIVE_EP = (typeof DRIVE_EP !== "undefined") ? DRIVE_EP : atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J6Xzd0RlhYMjNuY3g3VXByS2dsWkZlWmxiTXpfSWhIVHFYWVhvcEtob0J0em53TzN0aDVBXzZuOTdnUGYxdXpfWEsvZXhlYw==");
+
 function getNamaTokoSync() {
   let el = document.getElementById("headerNamaToko") || document.querySelector("header b, header h1, header div");
-  let raw = localStorage.getItem("kasir_akun_aktif") || (el ? el.innerText.split("\n")[0] : "utama");
+  let raw = localStorage.getItem("kasir_akun_aktif") || (el ? el.innerText.split("
+")[0] : "utama");
   return raw.toLowerCase().replace(/[^a-z0-9]/g, "_") || "utama";
 }
+
 function kumpulkanDataDrive() {
   let dump = {};
   for (let i = 0; i < localStorage.length; i++) {
@@ -1376,20 +1379,27 @@ function kumpulkanDataDrive() {
   }
   return { akun: getNamaTokoSync(), updatedAt: Date.now(), storage: dump };
 }
-async function kirimKeDrive() {
-  if (!DRIVE_EP || !navigator.onLine) return;
+
+function kirimKeDrive() {
+  if (!navigator.onLine) return;
   let payload = kumpulkanDataDrive();
   let h = JSON.stringify(payload.storage);
   if (h === lastDriveHash) return;
   try {
-    await fetch(DRIVE_EP, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) });
-    lastDriveHash = h;
-    let el = document.getElementById("statusSyncCloud");
-    if (el) el.innerText = "Tersimpan (" + new Date().toTimeString().slice(0,5) + ")";
+    let xhr = new XMLHttpRequest();
+    xhr.open("POST", DRIVE_EP, true);
+    xhr.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
+    xhr.onload = function() {
+      lastDriveHash = h;
+      let el = document.getElementById("statusSyncCloud");
+      if (el) el.innerText = "Tersimpan (" + new Date().toTimeString().slice(0,5) + ")";
+    };
+    xhr.send(JSON.stringify(payload));
   } catch (e) {}
 }
+
 function tarikDariDrive(paksa) {
-  if (!DRIVE_EP || !navigator.onLine) return;
+  if (!navigator.onLine) return;
   let cb = "cbDrive_" + Date.now();
   window[cb] = function(data) {
     delete window[cb];
@@ -1415,26 +1425,7 @@ function tarikDariDrive(paksa) {
   sc.onerror = function() { delete window[cb]; sc.remove(); };
   document.body.appendChild(sc);
 }
-async function tarikDariDrive(paksa) {
-  if (!DRIVE_EP || !navigator.onLine) return;
-  try {
-    let res = await fetch(DRIVE_EP + "?akun=" + getNamaTokoSync());
-    let data = await res.json();
-    if (data && data.storage) {
-      let h = JSON.stringify(data.storage);
-      let lok = JSON.stringify(kumpulkanDataDrive().storage);
-      if (h !== lok && (paksa || h !== lastDriveHash)) {
-        Object.keys(data.storage).forEach(k => localStorage.setItem(k, data.storage[k]));
-        lastDriveHash = h;
-        location.reload();
-      } else {
-        lastDriveHash = lok;
-        let el = document.getElementById("statusSyncCloud");
-        if (el) el.innerText = "Drive Aktif (" + new Date().toTimeString().slice(0,5) + ")";
-      }
-    } else if (paksa) { await kirimKeDrive(); }
-  } catch (e) {}
-}
+
 setInterval(kirimKeDrive, 5000);
 setInterval(() => tarikDariDrive(false), 12000);
 setTimeout(() => tarikDariDrive(false), 1500);
