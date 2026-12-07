@@ -160,7 +160,9 @@
       <div style="display:flex; justify-content:space-between; font-size:14px; margin-bottom:6px;"><span>Pemasukan Lunas (<span id="lapCount">0</span> Nota):</span><b id="lapOmzet" style="color:#16a34a;">Rp 0</b></div>
       <div style="display:flex; justify-content:space-between; font-size:14px; margin-bottom:6px;"><span>Belum Dibayar (<span id="lapHutangCount">0</span> Nota):</span><b id="lapHutang" style="color:#d97706;">Rp 0</b></div>
       <div style="display:flex; justify-content:space-between; font-size:14px; margin-bottom:8px;"><span>Total Pengeluaran Belanja:</span><b id="lapBelanja" style="color:#dc2626;">Rp 0</b></div>
+      <div style="display:flex; justify-content:space-between; font-size:14px; margin-bottom:8px;"><span>Modal Usaha:</span><b id="lapModal" style="color:#7c3aed;">Rp 0</b></div>
       <div style="border-top:1px dashed #d1d5db; padding-top:8px; display:flex; justify-content:space-between; font-size:16px; margin-bottom:12px;"><span>Laba / Rugi Bersih:</span><b id="lapLaba">Rp 0</b></div>
+      <div style="display:flex; justify-content:space-between; font-size:13px; margin:-6px 0 12px;"><span>Pemasukan &minus; Modal:</span><b id="lapSelisihModal">Rp 0</b></div>
       <div class="row">
         <button class="btn btn-orange" onclick="cetakPDFLaporan(false)">Simpan Laporan PDF</button>
         <button class="btn btn-wa" onclick="cetakPDFLaporan(true)">Kirim WA</button>
@@ -189,6 +191,18 @@
 </div>
 
 
+    </div>
+    <div class="card-box" id="kartuModal">
+      <h3 style="margin:0 0 4px;">Modal Usaha</h3>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">Ikut filter periode di atas: Harian = modal hari ini, Semua = total modal.</div>
+      <input type="date" id="inModalTgl" class="inp" style="margin-bottom:6px;">
+      <input type="number" inputmode="numeric" id="inModalNom" class="inp" placeholder="Nominal modal (Rp)" style="margin-bottom:6px;">
+      <input type="text" id="inModalKet" class="inp" placeholder="Keterangan (opsional), cth: modal harian" style="margin-bottom:8px;">
+      <button class="btn" type="button" onclick="catatModal()">Catat Modal</button>
+      <div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:10px;margin:10px 0;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;"><span>Total modal (<span id="modalCount">0</span> catatan):</span><b id="modalTotal" style="color:#7c3aed;">Rp 0</b></div>
+      </div>
+      <div id="listModal" style="font-size:12px;color:var(--muted);"></div>
     </div>
     <div class="card-box" id="kartuPotensiStok">
       <h3 style="margin:0 0 4px;">Potensi Hasil Jika Stok Habis</h3>
@@ -827,7 +841,9 @@
       belanja: "Rp " + blj.toLocaleString("id-ID"),
       laba: (laba >= 0 ? "+ Rp " : "- Rp ") + Math.abs(laba).toLocaleString("id-ID"),
       listJual: listJual,
-      listBeli: listBeli
+      listBeli: listBeli,
+      modal: "Rp " + ringkasModal().total.toLocaleString("id-ID"),
+      selisihModal: (ringkasModal().selisih >= 0 ? "+ Rp " : "- Rp ") + Math.abs(ringkasModal().selisih).toLocaleString("id-ID")
     };
 
     if (window.AndroidPDF && window.AndroidPDF.buatPDFLaporan) {
@@ -1031,6 +1047,7 @@ function gambarGrafik7Hari() {
   renderPotensiStok();
   syncKontrolNota();
   listRiw = urutkanRiwayat(listRiw);
+  renderModal();
   let el = document.getElementById("listRiwayat");
     if (listRiw.length === 0) {
       el.innerHTML = "Tidak ada penjualan pada periode ini.";
@@ -1519,7 +1536,8 @@ function kumpulkanDataDrive() {
     riwayat: typeof riwayat !== "undefined" ? riwayat : [],
     belanja: typeof belanja !== "undefined" ? belanja : [],
     toko: typeof toko !== "undefined" ? toko : null,
-    preorder: typeof preorder !== "undefined" ? preorder : []
+    preorder: typeof preorder !== "undefined" ? preorder : [],
+    modal: typeof modal !== "undefined" ? modal : []
   };
 }
 
@@ -1543,6 +1561,7 @@ function bacaCore() {
   let l = kumpulkanDataDrive();
   let c = { p: l.produk, r: l.riwayat, b: l.belanja, t: l.toko };
   if (l.preorder && l.preorder.length) c.o = l.preorder;
+  if (l.modal && l.modal.length) c.m = l.modal;
   return JSON.stringify(c);
 }
 
@@ -1579,9 +1598,9 @@ async function sinkron(paksa) {
       if (!rd.ok) throw new Error("gagal baca");
       let data = await rd.json();
       if (data) {
-        let cp = data.produk || [], cr = data.riwayat || [], cb = data.belanja || [], ct = data.toko || null, co = data.preorder || [];
+        let cp = data.produk || [], cr = data.riwayat || [], cb = data.belanja || [], ct = data.toko || null, co = data.preorder || [], cm = data.modal || [];
         if (!kotor) {
-          produk = cp; riwayat = cr; belanja = cb; preorder = co;
+          produk = cp; riwayat = cr; belanja = cb; preorder = co; modal = cm;
           if (ct) toko = ct;
           simpanSemua();
           catatSync(akun, cloudVer, bacaCore());
@@ -1593,6 +1612,8 @@ async function sinkron(paksa) {
         riwayat = gabungData(riwayat, cr, x => x.ts);
         riwayat.sort((x, y) => (y.ts || 0) - (x.ts || 0));
         belanja = gabungData(belanja, cb, x => x.ts || JSON.stringify(x));
+        modal = gabungData(modal, cm, x => x.ts || JSON.stringify(x));
+        modal.sort((x, y) => (y.ts || 0) - (x.ts || 0));
         preorder = gabungData(preorder, co, x => x.id);
         preorder.sort((x, y) => (y.ts || 0) - (x.ts || 0));
         if (!toko && ct) toko = ct;
@@ -1624,6 +1645,73 @@ function tarikDariDrive(paksa) { return sinkron(paksa === true); }
 
 setInterval(sinkron, 5000);
 setTimeout(() => sinkron(false), 1500);
+</script>
+<script>
+let modal = [];
+function muatModal() {
+  try { modal = JSON.parse(localStorage.getItem(keyAkun("kasir_modal"))) || []; } catch (e) { modal = []; }
+  if (!Array.isArray(modal)) modal = [];
+}
+function simpanModalLS() { try { localStorage.setItem(keyAkun("kasir_modal"), JSON.stringify(modal)); } catch (e) {} }
+muatModal();
+(function () {
+  let a = simpanSemua; simpanSemua = function () { a(); simpanModalLS(); };
+  let m = muatDataAkun; muatDataAkun = function () { m(); muatModal(); };
+})();
+
+function catatModal() {
+  let nom = parseInt(document.getElementById("inModalNom").value);
+  let ket = document.getElementById("inModalKet").value.trim();
+  let tglVal = document.getElementById("inModalTgl").value;
+  if (isNaN(nom) || nom <= 0) return alert("Isi nominal modal!");
+  let d = tglVal ? new Date(tglVal + "T12:00:00") : new Date();
+  let w = d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" });
+  modal.unshift({ ts: d.getTime() + (Date.now() % 60000), waktu: w, ket: ket || "Modal", nominal: nom });
+  modal.sort((x, y) => (y.ts || 0) - (x.ts || 0));
+  document.getElementById("inModalNom").value = "";
+  document.getElementById("inModalKet").value = "";
+  simpanSemua(); renderLaporan(); showToast("Modal tercatat");
+}
+function hapusModal(i) {
+  if (!confirm("Hapus catatan modal ini?")) return;
+  modal.splice(i, 1);
+  simpanSemua(); renderLaporan(); showToast("Catatan modal dihapus");
+}
+function ringkasModal() {
+  let tot = 0, omz = 0, n = 0;
+  modal.forEach(m => { if (cocokPeriode(m)) { tot += Number(m.nominal) || 0; n++; } });
+  riwayat.forEach(r => { if (cocokPeriode(r) && r.status !== "BELUM") omz += Number(r.total) || 0; });
+  return { total: tot, omzet: omz, selisih: omz - tot, jumlah: n };
+}
+function renderModal() {
+  let elT = document.getElementById("modalTotal");
+  if (!elT) return;
+  let esc = t => String(t == null ? "" : t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  let tg = document.getElementById("inModalTgl");
+  if (tg && !tg.value) {
+    let n = new Date();
+    tg.value = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
+  }
+  let r = ringkasModal();
+  elT.innerText = "Rp " + r.total.toLocaleString("id-ID");
+  document.getElementById("modalCount").innerText = r.jumlah;
+  let lm = document.getElementById("lapModal"); if (lm) lm.innerText = "Rp " + r.total.toLocaleString("id-ID");
+  let ls = document.getElementById("lapSelisihModal");
+  if (ls) {
+    ls.innerText = (r.selisih >= 0 ? "+ Rp " : "- Rp ") + Math.abs(r.selisih).toLocaleString("id-ID");
+    ls.style.color = r.selisih >= 0 ? "#14532d" : "#dc2626";
+  }
+  let el = document.getElementById("listModal");
+  let h = "";
+  modal.forEach((m, i) => {
+    if (!cocokPeriode(m)) return;
+    h += '<div style="border-bottom:1px solid #eee;padding:6px 0;display:flex;justify-content:space-between;align-items:center;gap:6px;">'
+      + '<div style="min-width:0;"><b style="color:var(--text);">' + esc(m.ket) + '</b><br><span style="font-size:11px;">' + esc(m.waktu) + '</span></div>'
+      + '<div style="white-space:nowrap;"><b style="color:#7c3aed;">Rp ' + (Number(m.nominal) || 0).toLocaleString("id-ID") + '</b> '
+      + '<button class="btn-sm btn-red" style="margin-left:4px;" onclick="hapusModal(' + i + ')">Hapus</button></div></div>';
+  });
+  el.innerHTML = h || "Tidak ada catatan modal pada periode ini.";
+}
 </script>
 <script>
 let preorder = [];
