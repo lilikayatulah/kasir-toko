@@ -199,7 +199,18 @@
       </div>
       <div id="listPotensiStok" style="font-size:12px;color:var(--muted);"></div>
     </div>
-    <div class="card-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 style="margin:0;">Riwayat Nota Penjualan</h3><button class="btn-sm btn-red" onclick="hapusSemuaNota()">Hapus Semua</button></div><div id="listRiwayat" style="font-size:13px; color:var(--muted);">Belum ada penjualan.</div></div>
+    <div class="card-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 style="margin:0;">Riwayat Nota Penjualan</h3><button class="btn-sm btn-red" onclick="hapusSemuaNota()">Hapus Semua</button></div><div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;">
+      <select id="selUrutNota" onchange="setUrutNota(this.value)" style="flex:1;min-width:0;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#fff;color:#1f2937;">
+        <option value="baru">Urut: Terbaru</option>
+        <option value="lama">Urut: Terlama</option>
+        <option value="besar">Urut: Total terbesar</option>
+        <option value="kecil">Urut: Total terkecil</option>
+        <option value="nama">Urut: Nama A-Z</option>
+        <option value="belum">Urut: Belum dibayar dulu</option>
+      </select>
+      <button id="btnModeNota" type="button" onclick="setModeNota()" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;white-space:nowrap;">Ringkas</button>
+    </div>
+    <div id="listRiwayat" style="font-size:13px; color:var(--muted);">Belum ada penjualan.</div></div>
     <div class="card-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 style="margin:0;">Riwayat Belanja / Pengeluaran</h3><button class="btn-sm btn-red" onclick="hapusSemuaBelanja()">Hapus Semua</button></div><div id="listBelanja" style="font-size:13px; color:var(--muted);">Belum ada catatan belanja.</div></div>
   </div>
   <div class="cart-bar" id="cartBar" onclick="bukaModal('modalKeranjang')">
@@ -947,6 +958,48 @@ function gambarGrafik7Hari() {
     });
     el.innerHTML = h;
   }
+  
+  function getUrutNota() { try { return localStorage.getItem("lap_nota_urut") || "baru"; } catch (e) { return "baru"; } }
+  function getModeNota() { try { return localStorage.getItem("lap_nota_mode") || "ringkas"; } catch (e) { return "ringkas"; } }
+  function setUrutNota(v) { try { localStorage.setItem("lap_nota_urut", v); } catch (e) {} renderLaporan(); }
+  function setModeNota() {
+    let m = (getModeNota() === "ringkas") ? "normal" : "ringkas";
+    try { localStorage.setItem("lap_nota_mode", m); } catch (e) {}
+    renderLaporan();
+  }
+  function syncKontrolNota() {
+    let sel = document.getElementById("selUrutNota"); if (sel) sel.value = getUrutNota();
+    let b = document.getElementById("btnModeNota"); if (b) b.innerText = (getModeNota() === "ringkas") ? "Normal" : "Ringkas";
+  }
+  function urutkanRiwayat(list) {
+    // idx kecil = nota paling baru (riwayat ditambah dengan unshift)
+    let u = getUrutNota();
+    let a = list.slice();
+    if (u === "lama") a.sort((x, y) => y.idx - x.idx);
+    else if (u === "besar") a.sort((x, y) => (Number(y.r.total) || 0) - (Number(x.r.total) || 0));
+    else if (u === "kecil") a.sort((x, y) => (Number(x.r.total) || 0) - (Number(y.r.total) || 0));
+    else if (u === "nama") a.sort((x, y) => String(x.r.pembeli || "Umum").toLowerCase().localeCompare(String(y.r.pembeli || "Umum").toLowerCase()));
+    else if (u === "belum") a.sort((x, y) => ((y.r.status === "BELUM") - (x.r.status === "BELUM")) || (x.idx - y.idx));
+    else a.sort((x, y) => x.idx - y.idx);
+    return a;
+  }
+  function barisNota(obj, ringkas) {
+    let r = obj.r, i = obj.idx;
+    let esc = t => String(t == null ? "" : t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    let isBelum = (r.status === "BELUM");
+    let total = (Number(r.total) || 0).toLocaleString("id-ID");
+    if (!ringkas) {
+      let badge = isBelum ? '<span style="background:#fef3c7;color:#b45309;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:700;">BELUM DIBAYAR</span>' : '<span style="background:#dcfce7;color:#14532d;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:700;">LUNAS (TUNAI)</span>';
+      let btnLunasi = isBelum ? '<button class="btn-sm btn-orange" style="margin-right:4px;" onclick="lunasiNota(' + i + ')">Lunasi</button>' : "";
+      return '<div style="border-bottom:1px solid #eee;padding:10px 0;display:flex;justify-content:space-between;align-items:center;"><div><b>' + esc(r.pembeli || "Umum") + '</b> (' + esc(r.waktu) + ') ' + badge + '<br>Total: <b>Rp ' + total + '</b></div><div>' + btnLunasi + '<button class="btn-sm" style="background:#14532d;" onclick="lihatNota(' + i + ')">Nota</button> <button class="btn-sm btn-red" style="margin-left:4px;" onclick="hapusNota(' + i + ')">Hapus</button></div></div>';
+    }
+    let tgl = String(r.waktu || "").split(",")[0];
+    let jam = String(r.waktu || "").split(",")[1] || "";
+    let dot = isBelum ? '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f59e0b;margin-right:4px;"></span>' : '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#16a34a;margin-right:4px;"></span>';
+    let bs = 'border:none;color:#fff;border-radius:6px;padding:3px 7px;font-size:10px;font-weight:700;margin-left:3px;';
+    let btnL = isBelum ? '<button style="' + bs + 'background:#f59e0b;" onclick="lunasiNota(' + i + ')">Lunasi</button>' : "";
+    return '<div style="border-bottom:1px solid #eee;padding:5px 0;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;"><div style="min-width:0;line-height:1.3;">' + dot + '<b>' + esc(r.pembeli || "Umum") + '</b> <span style="color:#1f2937;">Rp ' + total + '</span><br><span style="font-size:10px;color:#6b7280;">' + esc(tgl) + ' ' + esc(jam.trim()) + (isBelum ? ' &middot; belum dibayar' : '') + '</span></div><div style="white-space:nowrap;">' + btnL + '<button style="' + bs + 'background:#14532d;" onclick="lihatNota(' + i + ')">Nota</button><button style="' + bs + 'background:#dc2626;" onclick="hapusNota(' + i + ')">Hapus</button></div></div>';
+  }
   function renderLaporan() {
     let omz = 0, cntLunas = 0, hutang = 0, cntHutang = 0;
     let listRiw = [];
@@ -976,18 +1029,15 @@ function gambarGrafik7Hari() {
     gambarGrafik7Hari();
   gambarGrafik7Hari();
   renderPotensiStok();
+  syncKontrolNota();
+  listRiw = urutkanRiwayat(listRiw);
   let el = document.getElementById("listRiwayat");
     if (listRiw.length === 0) {
       el.innerHTML = "Tidak ada penjualan pada periode ini.";
     } else {
       el.innerHTML = "";
-      listRiw.forEach(obj => {
-        let r = obj.r, i = obj.idx;
-        let isBelum = (r.status === "BELUM");
-        let badge = isBelum ? "<span style=\"background:#fef3c7;color:#b45309;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:700;\">BELUM DIBAYAR</span>" : "<span style=\"background:#dcfce7;color:#14532d;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:700;\">LUNAS (TUNAI)</span>";
-        let btnLunasi = isBelum ? "<button class=\"btn-sm btn-orange\" style=\"margin-right:4px;\" onclick=\"lunasiNota(" + i + ")\">Lunasi</button>" : "";
-        el.innerHTML += "<div style=\"border-bottom:1px solid #eee;padding:10px 0;display:flex;justify-content:space-between;align-items:center;\"><div><b>" + (r.pembeli || "Umum") + "</b> (" + r.waktu + ") " + badge + "<br>Total: <b>Rp " + r.total.toLocaleString("id-ID") + "</b></div><div>" + btnLunasi + "<button class=\"btn-sm\" style=\"background:#14532d;\" onclick=\"lihatNota(" + i + ")\">Nota</button> <button class=\"btn-sm btn-red\" style=\"margin-left:4px;\" onclick=\"hapusNota(" + i + ")\">Hapus</button></div></div>";
-      });
+      let rg = (getModeNota() === "ringkas");
+      listRiw.forEach(obj => { el.innerHTML += barisNota(obj, rg); });
     }
 
     let elB = document.getElementById("listBelanja");
