@@ -1364,7 +1364,7 @@ terapkanModeTema(); if(typeof gambarGrafik7Hari==="function") gambarGrafik7Hari(
 
 <script>
 let lastDriveHash = "";
-var DRIVE_EP = atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J4WEhQMzh1U3ItYlJDWU9UbzlrR0huSTMwb2IzM25xTnFmWHF2d0dUbWxMbUN1SVNjUUp0ZHJadWQwSXhwdzBGZVQvZXhlYw==");
+var DRIVE_EP = "https://script.google.com/macros/s/AKfycbwFUVCGKhgq7BOOSK7R_SHYhIMUAdviSZqbpfbKOTH303uDYPSCes_F-oRxR9McQte0/exec";
 
 function getNamaTokoSync() {
   let hp = (localStorage.getItem("kasir_hp_sync") || "").trim().replace(/[^0-9a-zA-Z]/g, "");
@@ -1400,7 +1400,7 @@ function kumpulkanDataDrive() {
 
 function kirimKeDrive(paksaKirim) {
   if (!navigator.onLine || typeof produk === "undefined") return;
-  let payload = kumpulkanDataDrive();
+  let payload = kumpulkanDataDrive(); payload.akun = getNamaTokoSync();
   let coreStr = JSON.stringify({ akun: payload.akun, p: payload.produk, r: payload.riwayat, b: payload.belanja, t: payload.toko });
   if (!paksaKirim && coreStr === lastDriveHash) return;
   if (payload.produk.length === 0 && payload.riwayat.length === 0) return;
