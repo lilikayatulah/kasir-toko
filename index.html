@@ -1600,7 +1600,7 @@ async function sinkron(paksa) {
       if (data) {
         let cp = data.produk || [], cr = data.riwayat || [], cb = data.belanja || [], ct = data.toko || null, co = data.preorder || [], cm = data.modal || [];
         if (!kotor) {
-          produk = cp; riwayat = cr; belanja = cb; preorder = co; modal = cm;
+          produk = cp; riwayat = cr; belanja = cb; preorder = co; if (data.modal !== undefined) modal = cm;
           if (ct) toko = ct;
           simpanSemua();
           catatSync(akun, cloudVer, bacaCore());
