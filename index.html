@@ -288,14 +288,15 @@
     
     <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <b style="font-size:12px;color:#1e293b;">Sinkronisasi Google Drive</b>
+      <b style="font-size:12px;color:#1e293b;">Sinkronisasi Cloud</b>
       <span id="statusSyncCloud" style="font-size:11px;color:#64748b;">Aktif</span>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:4px;">
-      <input id="inHpSyncCloud" type="tel" placeholder="Masukkan Nomor HP (contoh: 08123456789)" style="flex:1;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+      <input id="inHpSyncCloud" type="text" autocapitalize="none" autocomplete="off" placeholder="Kode sinkronisasi (huruf & angka)" style="flex:1;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+      <button type="button" onclick="buatKodeSync()" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;">Kode Acak</button>
       <button type="button" onclick="simpanHpSyncCloud()" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;">Simpan & Tarik</button>
     </div>
-    <div style="font-size:11px;color:#16a34a;">&#10003; Masukkan Nomor HP yang sama di Android & iPhone agar otomatis sinkron.</div>
+    <div style="font-size:11px;color:#16a34a;">&#10003; Pakai kode yang sama di semua perangkat. Catat kodenya, jangan dibagikan.</div>
   </div>
 <span style="font-size:12px;color:#475569;">Kunci AI Gemini (Opsional)</span>
     <button type="button" onclick="aturKeyGemini()" style="background:#334155;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;">Atur API Key (••••)</button>
@@ -1416,7 +1417,7 @@ function simpanHpSyncCloud() {
   lastDriveHash = "";
   if (typeof produk !== "undefined" && produk.length > 0) kirimKeDrive(true);
   setTimeout(() => tarikDariDrive(true), 1200);
-  alert(val ? "Nomor HP sinkronisasi (" + val + ") disimpan! Menyinkronkan data..." : "Nomor HP dikosongkan, kembali memakai Nama Akun.");
+  alert(val ? "Kode sinkronisasi disimpan! Menyinkronkan data..." : "Kode dikosongkan, kembali memakai Nama Akun.");
 }
 setTimeout(() => {
   let el = document.getElementById("inHpSyncCloud");
@@ -1671,6 +1672,15 @@ function pilihPO() {
   if (!id) return;
   let po = preorder.find(function (x) { return x.id === id; });
   if (po) document.getElementById("inPembeli").value = po.nama;
+}
+function buatKodeSync() {
+  let abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  let arr = new Uint32Array(16);
+  crypto.getRandomValues(arr);
+  let kode = "";
+  for (let i = 0; i < 16; i++) kode += abc[arr[i] % abc.length];
+  document.getElementById("inHpSyncCloud").value = kode;
+  showToast("Kode dibuat. Catat, lalu ketuk Simpan & Tarik");
 }
 </script>
 </body>
