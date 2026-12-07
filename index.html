@@ -1401,7 +1401,7 @@ function kumpulkanDataDrive() {
 function kirimKeDrive(paksaKirim) {
   if (!navigator.onLine || typeof produk === "undefined") return;
   let payload = kumpulkanDataDrive();
-  let coreStr = JSON.stringify({ p: payload.produk, r: payload.riwayat, b: payload.belanja, t: payload.toko });
+  let coreStr = JSON.stringify({ akun: payload.akun, p: payload.produk, r: payload.riwayat, b: payload.belanja, t: payload.toko });
   if (!paksaKirim && coreStr === lastDriveHash) return;
   if (payload.produk.length === 0 && payload.riwayat.length === 0) return;
   fetch(DRIVE_EP, {
