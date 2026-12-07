@@ -1599,6 +1599,7 @@ async function sinkron(paksa) {
       let data = await rd.json();
       if (data) {
         let cp = data.produk || [], cr = data.riwayat || [], cb = data.belanja || [], ct = data.toko || null, co = data.preorder || [], cm = data.modal || [];
+        try { if (baseVer > 0) antriNotif(riwayat, cr); } catch (e) {}
         if (!kotor) {
           produk = cp; riwayat = cr; belanja = cb; preorder = co; if (data.modal !== undefined) modal = cm;
           if (ct) toko = ct;
@@ -1712,6 +1713,70 @@ function renderModal() {
   });
   el.innerHTML = h || "Tidak ada catatan modal pada periode ini.";
 }
+</script>
+<script>
+function antriNotif(lama, baru) {
+  let peta = {};
+  (lama || []).forEach(r => { if (r && r.ts) peta[r.ts] = r; });
+  let batas = Date.now() - 24 * 3600 * 1000;
+  let pesan = [];
+  (baru || []).forEach(r => {
+    if (!r || !r.ts) return;
+    let nom = "Rp " + (Number(r.total) || 0).toLocaleString("id-ID");
+    let nm = r.pembeli || "Umum";
+    let l = peta[r.ts];
+    if (!l) {
+      if (r.ts >= batas) pesan.push("Transaksi baru: " + nm + " - " + nom + (r.status === "BELUM" ? " (belum dibayar)" : " (lunas)"));
+    } else if (l.status === "BELUM" && r.status !== "BELUM") {
+      pesan.push("Sudah dibayar: " + nm + " - " + nom);
+    }
+  });
+  if (!pesan.length) return;
+  let antri = [];
+  try { antri = JSON.parse(localStorage.getItem("notif_antri")) || []; } catch (e) { antri = []; }
+  antri = antri.concat(pesan).slice(-20);
+  try { localStorage.setItem("notif_antri", JSON.stringify(antri)); } catch (e) {}
+}
+
+function bunyiNotif() {
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+  try {
+    let AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    let ac = new AC(), o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine"; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.15, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.5);
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + 0.5);
+  } catch (e) {}
+}
+
+function tampilBannerNotif(teks) {
+  let b = document.getElementById("bannerNotif");
+  if (b) b.remove();
+  b = document.createElement("div");
+  b.id = "bannerNotif";
+  b.style.cssText = "position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top, 0px));background:#14532d;color:#fff;padding:12px 14px;border-radius:12px;z-index:1000;box-shadow:0 6px 18px rgba(0,0,0,0.3);font-size:13px;line-height:1.45;";
+  let esc = t => String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  b.innerHTML = '<b>&#128276; Kasir Toko</b><br>' + esc(teks).replace(/\n/g, "<br>") + '<div style="font-size:11px;opacity:.7;margin-top:4px;">Ketuk untuk menutup</div>';
+  b.onclick = function () { b.remove(); };
+  document.body.appendChild(b);
+  setTimeout(function () { if (b.parentNode) b.remove(); }, 9000);
+}
+
+function tampilNotifAntri() {
+  let antri = [];
+  try { antri = JSON.parse(localStorage.getItem("notif_antri")) || []; } catch (e) { antri = []; }
+  if (!antri.length) return;
+  try { localStorage.removeItem("notif_antri"); } catch (e) {}
+  let teks = antri.slice(0, 3).join("\n");
+  if (antri.length > 3) teks += "\n+" + (antri.length - 3) + " lainnya";
+  tampilBannerNotif(teks);
+  bunyiNotif();
+  try { if (typeof renderLaporan === "function") renderLaporan(); } catch (e) {}
+}
+window.addEventListener("load", function () { setTimeout(tampilNotifAntri, 700); });
 </script>
 <script>
 let preorder = [];
