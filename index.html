@@ -190,6 +190,15 @@
 
 
     </div>
+    <div class="card-box" id="kartuPotensiStok">
+      <h3 style="margin:0 0 4px;">Potensi Hasil Jika Stok Habis</h3>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">Dihitung dari harga jual &times; stok saat ini (bukan laba, belum dikurangi modal).</div>
+      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;"><span>Total sisa stok:</span><b id="potStokUnit">0</b></div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;margin-top:4px;"><span>Potensi pendapatan:</span><b id="potStokTotal" style="color:#14532d;">Rp 0</b></div>
+      </div>
+      <div id="listPotensiStok" style="font-size:12px;color:var(--muted);"></div>
+    </div>
     <div class="card-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 style="margin:0;">Riwayat Nota Penjualan</h3><button class="btn-sm btn-red" onclick="hapusSemuaNota()">Hapus Semua</button></div><div id="listRiwayat" style="font-size:13px; color:var(--muted);">Belum ada penjualan.</div></div>
     <div class="card-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 style="margin:0;">Riwayat Belanja / Pengeluaran</h3><button class="btn-sm btn-red" onclick="hapusSemuaBelanja()">Hapus Semua</button></div><div id="listBelanja" style="font-size:13px; color:var(--muted);">Belum ada catatan belanja.</div></div>
   </div>
@@ -911,7 +920,34 @@ function gambarGrafik7Hari() {
     ctx.textAlign = "left";
   });
 }
-function renderLaporan() {
+
+  function renderPotensiStok() {
+    let elT = document.getElementById("potStokTotal");
+    if (!elT || typeof produk === "undefined") return;
+    let esc = t => String(t == null ? "" : t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    let rows = [], totalUnit = 0, total = 0;
+    produk.forEach(p => {
+      let stok = Number(p.stok) || 0, harga = Number(p.harga) || 0;
+      if (stok <= 0) return;
+      let sub = stok * harga;
+      totalUnit += stok; total += sub;
+      rows.push({ nama: p.nama, stok: stok, harga: harga, sub: sub });
+    });
+    rows.sort((a, b) => b.sub - a.sub);
+    document.getElementById("potStokUnit").innerText = totalUnit.toLocaleString("id-ID");
+    elT.innerText = "Rp " + total.toLocaleString("id-ID");
+    let el = document.getElementById("listPotensiStok");
+    if (rows.length === 0) { el.innerText = "Tidak ada barang dengan stok tersisa."; return; }
+    let h = "";
+    rows.forEach(r => {
+      h += '<div style="border-bottom:1px solid #eee;padding:8px 0;display:flex;justify-content:space-between;gap:8px;">'
+        + '<div style="min-width:0;"><b style="color:var(--text);">' + esc(r.nama) + '</b><br>'
+        + r.stok.toLocaleString("id-ID") + ' &times; Rp ' + r.harga.toLocaleString("id-ID") + '</div>'
+        + '<b style="color:#14532d;white-space:nowrap;">Rp ' + r.sub.toLocaleString("id-ID") + '</b></div>';
+    });
+    el.innerHTML = h;
+  }
+  function renderLaporan() {
     let omz = 0, cntLunas = 0, hutang = 0, cntHutang = 0;
     let listRiw = [];
     riwayat.forEach((r, idxAsli) => {
@@ -939,6 +975,7 @@ function renderLaporan() {
 
     gambarGrafik7Hari();
   gambarGrafik7Hari();
+  renderPotensiStok();
   let el = document.getElementById("listRiwayat");
     if (listRiw.length === 0) {
       el.innerHTML = "Tidak ada penjualan pada periode ini.";
