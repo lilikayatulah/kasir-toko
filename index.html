@@ -224,6 +224,7 @@
   </div>
   <div class="modal" id="modalKeranjang"><div class="modal-sheet">
     <div class="modal-head"><h3>Keranjang Belanja</h3><button class="close-btn" onclick="tutupModal('modalKeranjang')">X</button></div>
+    <select id="selPO" class="inp" style="margin-bottom:8px;display:none;" onchange="pilihPO()"></select>
     <input type="text" id="inPembeli" class="inp" placeholder="Nama Pembeli (opsional)" style="margin-bottom:8px;">
     <div id="isiKeranjang"></div>
     <div style="display:flex; justify-content:space-between; font-size:16px; font-weight:700; margin:12px 0;"><span>Total Bayar</span><span id="modalTotal">Rp 0</span></div>
@@ -421,7 +422,7 @@
       let p = document.getElementById("prevLogo");
       if (toko.logo) { p.src = toko.logo; p.style.display = "block"; } else { p.style.display = "none"; }
     }
-    if (id === "modalKeranjang") renderKeranjang();
+    if (id === "modalKeranjang") { renderKeranjang(); isiPilihanPO(); }
     if (id === "modalAkun") renderDaftarAkun();
     document.getElementById(id).classList.add("open");
   }
@@ -537,6 +538,7 @@
     let kemb = (st === "LUNAS") ? (tunai - tot) : 0;
     let wkt = new Date().toLocaleString("id-ID");
     let pembeli = document.getElementById("inPembeli").value.trim() || "Umum";
+    let poPilih = (document.getElementById("selPO") || {}).value || "";
     let infoArr = [];
     if (toko.alamat) infoArr.push(toko.alamat);
     if (toko.telp) infoArr.push("Telp/WA: " + toko.telp);
@@ -550,7 +552,11 @@
       bayarInfo: (st === "LUNAS") ? "Tunai: Rp " + tunai.toLocaleString("id-ID") + " | Kembali: Rp " + kemb.toLocaleString("id-ID") : ""
     };
     riwayat.unshift({ ts: Date.now(), waktu: wkt, pembeli: pembeli, total: tot, status: st, objNota: objNota });
-    keranjang = []; document.getElementById("inPembeli").value = ""; document.getElementById("inTunai").value = ""; document.getElementById("txtKembalian").innerText = "Rp 0";
+    if (poPilih && st === "LUNAS") {
+      let po = preorder.find(function (x) { return x.id === poPilih; });
+      if (po && po.nama === pembeli) po.status = "SELESAI";
+    }
+    keranjang = []; document.getElementById("selPO").value = ""; document.getElementById("inPembeli").value = ""; document.getElementById("inTunai").value = ""; document.getElementById("txtKembalian").innerText = "Rp 0";
     simpanSemua(); updateCartBar(); renderKasir();
     tutupModal("modalKeranjang"); renderNotaPetak(objNota); bukaModal("modalNota");
   }
@@ -1646,6 +1652,25 @@ function renderPO() {
       '<button class="btn-sm btn-red" onclick="hapusPO(\'' + idq + '\')">Hapus</button>' +
       '</div></div>';
   }).join("");
+}
+function isiPilihanPO() {
+  let sel = document.getElementById("selPO");
+  if (!sel) return;
+  let lama = sel.value;
+  let aktif = preorder.filter(function (x) { return x.status !== "SELESAI"; });
+  let html = '<option value="">Pilih nama dari Pre Order (opsional)</option>';
+  aktif.forEach(function (x) {
+    html += '<option value="' + escPO(x.id) + '">' + escPO(x.nama) + ' - ' + escPO(x.hp) + '</option>';
+  });
+  sel.innerHTML = html;
+  sel.value = lama;
+  sel.style.display = aktif.length ? "block" : "none";
+}
+function pilihPO() {
+  let id = document.getElementById("selPO").value;
+  if (!id) return;
+  let po = preorder.find(function (x) { return x.id === id; });
+  if (po) document.getElementById("inPembeli").value = po.nama;
 }
 </script>
 </body>
