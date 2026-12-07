@@ -1397,59 +1397,103 @@ function kumpulkanDataDrive() {
   };
 }
 
-function kirimKeDrive(paksaKirim) {
-  if (!navigator.onLine || typeof produk === "undefined") return;
-  let payload = kumpulkanDataDrive();
-  payload.akun = getNamaTokoSync();
-  let coreStr = JSON.stringify({ p: payload.produk, r: payload.riwayat, b: payload.belanja, t: payload.toko });
-  if (paksaKirim !== true && coreStr === lastDriveHash) return;
-  if (payload.produk.length === 0 && payload.riwayat.length === 0) return;
-  fetch(DB + payload.akun + ".json", { method: "PUT", body: JSON.stringify(payload) })
-    .then(r => {
-      if (!r.ok) throw new Error("gagal");
-      lastDriveHash = coreStr;
-      let el = document.getElementById("statusSyncCloud");
-      if (el) el.innerText = "Tersimpan (" + new Date().toTimeString().slice(0,5) + ")";
-    }).catch(() => {});
+var sedangSync = false;
+
+function gabungData(a, b, kunci) {
+  let peta = {}, hasil = [];
+  a.concat(b).forEach(x => {
+    let k = String(kunci(x));
+    if (!(k in peta)) { peta[k] = 1; hasil.push(x); }
+  });
+  return hasil;
 }
 
-function tarikDariDrive(paksa) {
-  if (!navigator.onLine || typeof keyAkun !== "function") return;
-  fetch(DB + getNamaTokoSync() + ".json")
-    .then(r => r.json())
-    .then(data => {
-      let adaData = data && ((data.produk && data.produk.length > 0) || (data.riwayat && data.riwayat.length > 0));
-      if (adaData) {
-        let cloudCore = JSON.stringify({ p: data.produk || [], r: data.riwayat || [], b: data.belanja || [], t: data.toko || null });
-        let lok = kumpulkanDataDrive();
-        let lokCore = JSON.stringify({ p: lok.produk, r: lok.riwayat, b: lok.belanja, t: lok.toko });
-        if (cloudCore !== lokCore && (paksa || cloudCore !== lastDriveHash)) {
-          produk = data.produk || [];
-          riwayat = data.riwayat || [];
-          belanja = data.belanja || [];
-          if (data.toko) toko = data.toko;
-          if (typeof simpanSemua === "function") simpanSemua();
-          lastDriveHash = cloudCore;
-          if (paksa && typeof showToast === "function") showToast("Berhasil sinkron " + produk.length + " produk!");
+function catatSync(akun, ver, core) {
+  localStorage.setItem("sync_" + akun + "_ver", String(ver));
+  localStorage.setItem("sync_" + akun + "_hash", core);
+}
+
+function bacaCore() {
+  let l = kumpulkanDataDrive();
+  return JSON.stringify({ p: l.produk, r: l.riwayat, b: l.belanja, t: l.toko });
+}
+
+async function dorongKeCloud(akun) {
+  let l = kumpulkanDataDrive();
+  l.akun = akun;
+  l.updatedAt = { ".sv": "timestamp" };
+  let core = bacaCore();
+  let r = await fetch(DB + akun + ".json", { method: "PUT", body: JSON.stringify(l) });
+  if (!r.ok) throw new Error("gagal kirim");
+  let hasil = await r.json();
+  catatSync(akun, Number(hasil && hasil.updatedAt) || Date.now(), core);
+}
+
+async function sinkron(paksa) {
+  if (sedangSync || !navigator.onLine) return;
+  if (typeof produk === "undefined" || typeof keyAkun !== "function") return;
+  sedangSync = true;
+  let pesan = "";
+  try {
+    let akun = getNamaTokoSync();
+    let baseVer = Number(localStorage.getItem("sync_" + akun + "_ver")) || 0;
+    let baseHash = localStorage.getItem("sync_" + akun + "_hash") || "";
+    let core = bacaCore();
+    let kosong = produk.length === 0 && riwayat.length === 0 && belanja.length === 0;
+    let kotor = core !== baseHash && !(kosong && !baseHash);
+
+    let rv = await fetch(DB + akun + "/updatedAt.json");
+    if (!rv.ok) throw new Error("gagal baca");
+    let cloudVer = Number(await rv.json()) || 0;
+
+    if (cloudVer > baseVer) {
+      let rd = await fetch(DB + akun + ".json");
+      if (!rd.ok) throw new Error("gagal baca");
+      let data = await rd.json();
+      if (data) {
+        let cp = data.produk || [], cr = data.riwayat || [], cb = data.belanja || [], ct = data.toko || null;
+        if (!kotor) {
+          produk = cp; riwayat = cr; belanja = cb;
+          if (ct) toko = ct;
+          simpanSemua();
+          catatSync(akun, cloudVer, bacaCore());
+          if (typeof showToast === "function") showToast("Data diperbarui dari server");
           setTimeout(() => location.reload(), 400);
-        } else {
-          lastDriveHash = lokCore;
-          if (paksa && typeof showToast === "function") showToast("Data sudah paling baru!");
+          return;
         }
-        let el = document.getElementById("statusSyncCloud");
-        if (el) el.innerText = "Drive Aktif (" + new Date().toTimeString().slice(0,5) + ")";
-      } else if (produk.length > 0 || riwayat.length > 0) {
-        kirimKeDrive(true);
-        if (paksa && typeof showToast === "function") showToast("Data HP ini dikirim ke server!");
-      } else if (paksa && typeof showToast === "function") {
-        showToast("Belum ada data untuk nomor ini.");
+        produk = gabungData(produk, cp, x => x.nama);
+        riwayat = gabungData(riwayat, cr, x => x.ts);
+        riwayat.sort((x, y) => (y.ts || 0) - (x.ts || 0));
+        belanja = gabungData(belanja, cb, x => x.ts || JSON.stringify(x));
+        if (!toko && ct) toko = ct;
+        simpanSemua();
+        await dorongKeCloud(akun);
+        pesan = "Data digabung dan disinkronkan";
+        setTimeout(() => location.reload(), 400);
+        return;
       }
-    }).catch(() => {});
+    }
+    if (kotor) {
+      await dorongKeCloud(akun);
+      pesan = "Tersimpan ke server";
+    } else {
+      pesan = "Data sudah paling baru";
+    }
+    let el = document.getElementById("statusSyncCloud");
+    if (el) el.innerText = "Tersinkron (" + new Date().toTimeString().slice(0, 5) + ")";
+  } catch (e) {
+    pesan = "Sinkron gagal, cek internet";
+  } finally {
+    sedangSync = false;
+    if (paksa && pesan && typeof showToast === "function") showToast(pesan);
+  }
 }
 
-setInterval(kirimKeDrive, 5000);
-setInterval(() => tarikDariDrive(false), 9000);
-setTimeout(() => tarikDariDrive(false), 1200);
+function kirimKeDrive() { return sinkron(false); }
+function tarikDariDrive(paksa) { return sinkron(paksa === true); }
+
+setInterval(sinkron, 5000);
+setTimeout(() => sinkron(false), 1500);
 </script>
 </body>
 </html>
